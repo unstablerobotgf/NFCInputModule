@@ -24442,7 +24442,7 @@
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U1-GPIO2-Pad9)")
 			(pinfunction "GPIO2_9")
-			(pintype "bidirectional")
+			(pintype "bidirectional+no_connect")
 			(uuid "f9a456c1-793e-434f-b6c2-d6568079e9ff")
 		)
 		(pad "10" smd roundrect
@@ -26711,7 +26711,7 @@
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U2-PA0-Pad10)")
 			(pinfunction "PA0_10")
-			(pintype "bidirectional")
+			(pintype "bidirectional+no_connect")
 			(uuid "73b8cea1-62e9-4d64-9a64-2ee07bed3470")
 		)
 		(pad "11" smd roundrect
@@ -26731,7 +26731,7 @@
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U2-PA2-Pad12)")
 			(pinfunction "PA2_12")
-			(pintype "bidirectional")
+			(pintype "bidirectional+no_connect")
 			(uuid "8fe7fee2-01c4-4720-a745-47ea76bb2f54")
 		)
 		(pad "13" smd roundrect
@@ -27356,7 +27356,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "2.8R"
+		(property "Value" "2.7R"
 			(at 0 -1.17 0)
 			(layer "B.Fab")
 			(uuid "0f3fc80d-ed76-4573-aaea-1f19935521e4")
@@ -29281,7 +29281,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "100pF"
+		(property "Value" "82pF"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(uuid "91f318a4-baae-4893-a9da-325265e32e44")
@@ -29496,7 +29496,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "100pF"
+		(property "Value" "82pF"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(uuid "5cc34c1a-f83c-4672-8f93-405511aacaac")
@@ -30596,7 +30596,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "2.8R"
+		(property "Value" "2.7R"
 			(at 0 -1.17 0)
 			(layer "B.Fab")
 			(uuid "acc39d59-30f9-4388-ab5b-4396629cb8a6")

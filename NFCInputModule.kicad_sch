@@ -9473,7 +9473,7 @@
 				)
 			)
 		)
-		(property "Value" "2.8R"
+		(property "Value" "2.7R"
 			(at 293.37 180.975 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10746,7 +10746,7 @@
 				)
 			)
 		)
-		(property "Value" "2.8R"
+		(property "Value" "2.7R"
 			(at 293.37 221.615 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11455,7 +11455,7 @@
 				)
 			)
 		)
-		(property "Value" "100pF"
+		(property "Value" "82pF"
 			(at 287.105 215.9 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16487,7 +16487,7 @@
 				)
 			)
 		)
-		(property "Value" "100pF"
+		(property "Value" "82pF"
 			(at 287.105 182.88 0)
 			(show_name no)
 			(do_not_autoplace no)
