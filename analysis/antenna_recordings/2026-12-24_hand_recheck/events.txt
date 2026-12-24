@@ -1,0 +1,11 @@
+0.124 between  3776888.830 ms  field ON
+31.771 hand_a_approach  3808765.592 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+35.646 hand_a_approach  3812667.973 ms  card OUT
+43.685 hand_a_approach  3820765.485 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+47.559 hand_a_approach  3824667.913 ms  card OUT
+56.098 between  3833270.030 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+57.909 between  3835088.235 ms  card OUT
+59.665 between  3836863.207 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+61.212 between  3838421.172 ms  card OUT
+80.044 between  3857391.760 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+94.520 between  3871974.393 ms  card OUT
