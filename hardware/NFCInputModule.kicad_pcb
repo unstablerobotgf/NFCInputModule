@@ -3,13 +3,16 @@
 	(generator "pcbnew")
 	(generator_version "10.99")
 	(general
-		(thickness 0.955)
+		(thickness 0.8)
 		(legacy_teardrops no)
 	)
 	(paper "A4")
 	(title_block
-		(date "2025-06-30")
-		(rev "V1")
+		(title "NFC Input Module (Framework Laptop 16)")
+		(date "2026-12-24")
+		(rev "V2")
+		(company "Sierpinski Systems")
+		(comment 1 "Ordered from JLCPCB 2026-12-17: 4 layers, 0.8 mm, 1 oz, ENIG")
 	)
 	(layers
 		(0 "F.Cu" signal)
@@ -59,7 +62,7 @@
 			)
 			(layer "F.Cu"
 				(type "copper")
-				(thickness 0.0711)
+				(thickness 0.035)
 			)
 			(layer "dielectric 1"
 				(type "prepreg")
@@ -72,11 +75,11 @@
 			)
 			(layer "In1.Cu"
 				(type "copper")
-				(thickness 0.035)
+				(thickness 0.0152)
 			)
 			(layer "dielectric 2"
 				(type "core")
-				(thickness 0.492)
+				(thickness 0.4488)
 				(material "FR4")
 				(epsilon_r 4.5)
 				(loss_tangent 0.02)
@@ -85,7 +88,7 @@
 			)
 			(layer "In2.Cu"
 				(type "copper")
-				(thickness 0.035)
+				(thickness 0.0152)
 			)
 			(layer "dielectric 3"
 				(type "prepreg")
@@ -98,7 +101,7 @@
 			)
 			(layer "B.Cu"
 				(type "copper")
-				(thickness 0.0711)
+				(thickness 0.035)
 			)
 			(layer "B.Mask"
 				(type "Bottom Solder Mask")
@@ -655,7 +658,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "NFCAntenna:Antenna_50000000x30000000mm"
+	(footprint "NFCAntenna:Antenna_3T_76x30mm"
 		(layer "F.Cu")
 		(uuid "29cbcbb7-8c6f-4beb-8d6f-82ec85f006f2")
 		(transform

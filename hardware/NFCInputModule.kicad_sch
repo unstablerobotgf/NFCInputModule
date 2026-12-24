@@ -6,10 +6,11 @@
 	(paper "A3")
 	(title_block
 		(title "NFC Input Module (Framework Laptop 16)")
-		(date "2025-06-30")
-		(rev "V2 draft")
-		(comment 1 "Rev 2 draft 2026-12-14, derived from the verified V1 schematic")
-		(comment 2 "Changes listed in the notes panel")
+		(date "2026-12-24")
+		(rev "V2")
+		(company "Sierpinski Systems")
+		(comment 1 "Ordered from JLCPCB 2026-12-17: 4 layers, 0.8 mm, 1 oz, ENIG")
+		(comment 2 "Changes vs V1 in the notes panel; docs/REP-HW-2026-003")
 	)
 	(lib_symbols
 		(symbol "Connector_Generic:Conn_01x04"
@@ -4030,7 +4031,7 @@
 		)
 		(uuid "d06423ce-5ff0-4940-a320-5635c986a223")
 	)
-	(text "2. TAD1/TAD2 to TP5/TP6, as in DS Fig. 3, plus DNP 0R"
+	(text "   reworked V1 now reads AGD 1.50 V (2026-12-24)."
 		(exclude_from_sim no)
 		(at 330.2 174.4 0)
 		(effects
@@ -4053,28 +4054,6 @@
 		)
 		(uuid "11a1b71e-8108-4970-97c3-7dbb2d7963b6")
 	)
-	(text "R7/R8 DNP: PA0/PA2 = TIM2_CH1/CH3"
-		(exclude_from_sim no)
-		(at 106.68 170.18 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "13073622-18b2-4446-8cf8-3a2a250d8762")
-	)
-	(text "   (C10/C11 220p). Values modelled for the 3-turn 30x76"
-		(exclude_from_sim no)
-		(at 330.2 231.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "16233867-7c62-4684-89a6-b2005cf980f2")
-	)
 	(text "VDD (5V)"
 		(exclude_from_sim no)
 		(at 238.76 45.72 0)
@@ -4086,7 +4065,7 @@
 		)
 		(uuid "172be0a1-8877-403c-8f62-9045c761a1fe")
 	)
-	(text "TAD1/2: test pads (DS Fig. 3) + DNP links to MCU"
+	(text "GPIO1/2, TAD1/2: not connected"
 		(exclude_from_sim no)
 		(at 223.52 139.7 0)
 		(effects
@@ -4097,18 +4076,7 @@
 		)
 		(uuid "1f47ac7f-10f7-45e0-b704-f1bda4360c9d")
 	)
-	(text "possible on PA6 (TIM3_CH1) and PA3 (TIM2_CH4)."
-		(exclude_from_sim no)
-		(at 330.2 216.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "1fd5dab5-bb03-445b-afe2-626d47c93a5d")
-	)
-	(text "   in case ST documents a test-mode output on TAD."
+	(text "   ~SLEEP PA10. PB3/PB4/PA15 start as JTAG: SWO is lost."
 		(exclude_from_sim no)
 		(at 330.2 180.4 0)
 		(effects
@@ -4130,7 +4098,7 @@
 		)
 		(uuid "4eee4810-cee0-48d9-8194-ccb34f9c9721")
 	)
-	(text "   C33/C34 values assumed; DS text gives none."
+	(text "   C33/C34 values assumed; DS text gives none. The"
 		(exclude_from_sim no)
 		(at 330.2 171.4 0)
 		(effects
@@ -4152,7 +4120,7 @@
 		)
 		(uuid "51f903c0-135e-4d4d-afb6-8b33513d1900")
 	)
-	(text "   the GPIO sees RF (assumed)."
+	(text "   C7/C8 fitted at 82p (model 100p) so C37/C38 trim up."
 		(exclude_from_sim no)
 		(at 330.2 198.4 0)
 		(effects
@@ -4175,28 +4143,6 @@
 		)
 		(uuid "5ccf3e89-057f-47a8-983b-29e20bed718b")
 	)
-	(text "   C12: C0G 100 V, 1%. C37/C38 = trim, DNP. R9 = RQ, DNP,"
-		(exclude_from_sim no)
-		(at 330.2 240.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "6498c3e5-e513-46e6-83bc-45fd73e708bd")
-	)
-	(text "PA8/PA9 = TIM1_CH1/CH2 capture"
-		(exclude_from_sim no)
-		(at 178.8 147.32 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "6a57de60-78d9-43e8-b9d7-54a4f79c082c")
-	)
 	(text "TX supply via FB1"
 		(exclude_from_sim no)
 		(at 275.59 44.45 0)
@@ -4207,17 +4153,6 @@
 			(justify bottom)
 		)
 		(uuid "6ad356e9-8795-4fb9-bfc9-f530630357ae")
-	)
-	(text "   R2/R3 ~0.18 W each (modelled): 0603, 0.25 W type. C5-C9,"
-		(exclude_from_sim no)
-		(at 330.2 237.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "6c00f6c4-c69c-433f-9e11-e333cfc8e34f")
 	)
 	(text "Debug, boot and reset"
 		(exclude_from_sim no)
@@ -4253,7 +4188,7 @@
 		)
 		(uuid "70817c20-3fd7-4460-a945-467482b6d6a4")
 	)
-	(text "   Fit R5/R6 OR C35/C36, not both: with a CE cap fitted"
+	(text "   coil + ferrite sheet: tune on first article with a VNA."
 		(exclude_from_sim no)
 		(at 330.2 195.4 0)
 		(effects
@@ -4264,7 +4199,7 @@
 		)
 		(uuid "74cddc41-f4f5-401e-90c9-203d3e65349c")
 	)
-	(text "5. TP7-TP10: MOSI/MISO/SCLK/IRQ taps for a logic analyser."
+	(text "   R2/R3 2.7R (model 2.8R), ~0.18 W each: 0603 pulse type."
 		(exclude_from_sim no)
 		(at 330.2 201.4 0)
 		(effects
@@ -4285,17 +4220,6 @@
 			(justify left bottom)
 		)
 		(uuid "8abd78f7-7280-4c65-bb8e-25d28dc388a7")
-	)
-	(text "   not on the board. MCU pins match the board (PB3/4/5)."
-		(exclude_from_sim no)
-		(at 330.2 243.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8f2f841e-2c77-4886-ae8a-e9d1b80d3cc2")
 	)
 	(text "MCU: STM32U575 (USB device + NFC host)"
 		(exclude_from_sim no)
@@ -4332,7 +4256,7 @@
 		)
 		(uuid "9cbcb77f-4430-4166-a989-45e9b4b8a878")
 	)
-	(text "   AF table) via R5/R6, to capture the lm_gpio load-"
+	(text "4. RF network per ST AN6092: EMC corner 11.7 -> 20.7 MHz"
 		(exclude_from_sim no)
 		(at 330.2 186.4 0)
 		(effects
@@ -4365,28 +4289,6 @@
 		)
 		(uuid "ac37dba4-cc1d-488d-adf8-db2dca98493d")
 	)
-	(text "Antenna: fixed manual match, AAT deliberately unused."
-		(exclude_from_sim no)
-		(at 330.2 222.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "ae530b10-6f10-4bc5-a2fd-bbf96d063cd9")
-	)
-	(text "level framing (parity/CRC off, nbtx). Timer capture is"
-		(exclude_from_sim no)
-		(at 330.2 213.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "b4ca85b1-7ff4-4c4c-8ac8-c2ea9643a276")
-	)
 	(text "   gives V_AGD 1.5 V and Fig. 3 decouples it to VSS."
 		(exclude_from_sim no)
 		(at 330.2 168.4 0)
@@ -4398,7 +4300,7 @@
 		)
 		(uuid "b50f118f-dc3b-4f40-ade8-31b3377ab189")
 	)
-	(text "REV 2 DRAFT, derived from verified V1 netlist."
+	(text "REV 2, as ordered from JLCPCB 2026-12-17."
 		(exclude_from_sim no)
 		(at 330.2 159.4 0)
 		(effects
@@ -4409,7 +4311,7 @@
 		)
 		(uuid "b578cc86-510b-4b2c-bae9-ffbf25f1ec6c")
 	)
-	(text "4. C35/C36 DNP: CE matching caps per DS Fig. 3 note 1."
+	(text "   (C10/C11 220p). Values modelled for the 3-turn 30x76"
 		(exclude_from_sim no)
 		(at 330.2 192.4 0)
 		(effects
@@ -4420,18 +4322,7 @@
 		)
 		(uuid "b62f8d45-482b-42ae-82da-75657a87c697")
 	)
-	(text "   (C3/C4 220p), capacitive target 30-j6 ohm, RFI 2.4 Vpp"
-		(exclude_from_sim no)
-		(at 330.2 228.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "bb877806-87f4-44e6-bec4-fba2d5bc50d1")
-	)
-	(text "   R7/R8 to PA0/PA2 (TIM2_CH1/CH3, verified): a hedge"
+	(text "2. SPI1 on PB3/PB4/PB5, NSS PB6, RST PB7, IRQ PA15,"
 		(exclude_from_sim no)
 		(at 330.2 177.4 0)
 		(effects
@@ -4442,7 +4333,7 @@
 		)
 		(uuid "c0222e71-2838-4742-b1f8-fdae3ab66ed5")
 	)
-	(text "   modulation output in card emulation."
+	(text "   (C3/C4 220p), capacitive target 30-j6 ohm, RFI 2.4 Vpp"
 		(exclude_from_sim no)
 		(at 330.2 189.4 0)
 		(effects
@@ -4453,18 +4344,7 @@
 		)
 		(uuid "ca40d26e-e484-4574-8c78-76a912f9907f")
 	)
-	(text "   coil + 0.2 mm ferrite: tune on first article with a VNA."
-		(exclude_from_sim no)
-		(at 330.2 234.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "cc234de2-ae2f-449a-8105-e274089716ce")
-	)
-	(text "3. GPIO1/2 to PA8/PA9 (TIM1_CH1/CH2, verified in U575"
+	(text "3. GPIO1/2 and TAD1/2 not connected; no test points."
 		(exclude_from_sim no)
 		(at 330.2 183.4 0)
 		(effects
@@ -4486,9 +4366,9 @@
 		)
 		(uuid "eeb42a4b-251f-4558-b508-a923bcf2f78b")
 	)
-	(text "mapping and no MCU_CLK pin; low-level work is register-"
+	(text "Antenna: fixed manual match, AAT deliberately unused."
 		(exclude_from_sim no)
-		(at 330.2 210.4 0)
+		(at 330.2 207.4 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4497,7 +4377,7 @@
 		)
 		(uuid "f1c9cdc5-d1ec-48ca-beb2-254fe75f9b8b")
 	)
-	(text "Kyocera CX2016SA27120D0FLJG1"
+	(text "NDK CS01188-27.12M, CL 10 pF"
 		(exclude_from_sim no)
 		(at 317.5 101.6 0)
 		(effects
@@ -4508,9 +4388,9 @@
 		)
 		(uuid "fad7b10d-0345-4077-a9ca-2aed0dc4dd16")
 	)
-	(text "Not changed: the DS documents no transparent-mode pin"
+	(text "   C5-C9, C12: C0G 100 V. C37/C38 = trim, DNP."
 		(exclude_from_sim no)
-		(at 330.2 207.4 0)
+		(at 330.2 204.4 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4518,17 +4398,6 @@
 			(justify left bottom)
 		)
 		(uuid "faf0ae84-a68d-4904-80a6-f624565ffab9")
-	)
-	(text "6. RF network per ST AN6092: EMC corner 11.7 -> 20.7 MHz"
-		(exclude_from_sim no)
-		(at 330.2 225.4 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "fdc0480a-bf7a-4822-be43-ad171c1e23ec")
 	)
 	(text "Framework 16 input-module interface"
 		(exclude_from_sim no)
@@ -16578,7 +16447,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "NFCAntenna:Antenna_50000000x30000000mm"
+		(property "Footprint" "NFCAntenna:Antenna_3T_76x30mm"
 			(at 304.8 198.12 0)
 			(hide yes)
 			(show_name no)
