@@ -14,14 +14,17 @@ Frames both ways: [type u8][flags u8][len u16 LE][payload]. Needs pyusb plus a l
   diag.py record file [secs] [mask]  save the raw event stream (the web page can open it)
   diag.py antenna [ms] [secs] [hold] [fine] [gain=N]  antenna monitor every ms (default 20); 'hold' keeps
                                the field on; 'fine' = 9-bit calibration I/Q; gain = afe_gain_td 0-15
+  diag.py wake [on|off] [diff=N] [period=N] [avg=N] [every] [norecal] [secs=N | watch]
+                               low-power card detection: set it up, then show WAKE, card and field events;
+                               'every' reports each measurement; no options = show the settings only
 """
 import math, struct, sys, time
 import usb.core, usb.util
 
 VID, PID, IFACE = 0x1209, 0x0001, 4
-PING, GET_INFO, SET_TRACE, STREAM_TEST, SET_FAULT, SET_MONITOR = 0x01, 0x02, 0x03, 0x04, 0x05, 0x06
-PONG, INFO, TRACE_MASK, STREAM_DONE, FAULT_STATE, MONITOR_STATE, ERROR = 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x8F
-PCD_TX, PICC_RX, FIELD, CARD, CCID, FAULT, ANTENNA, DROPPED, STREAM = 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xAE, 0xAF
+PING, GET_INFO, SET_TRACE, STREAM_TEST, SET_FAULT, SET_MONITOR, SET_WAKEUP = 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07
+PONG, INFO, TRACE_MASK, STREAM_DONE, FAULT_STATE, MONITOR_STATE, WAKEUP_STATE, ERROR = 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x8F
+PCD_TX, PICC_RX, FIELD, CARD, CCID, FAULT, ANTENNA, WAKE, DROPPED, STREAM = 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xAE, 0xAF
 FAULT_KINDS = {1: 'flipped byte {a} bit {b}', 2: 'CRC inverted', 3: 'TX delayed', 4: 'reply dropped'}
 RX_CODES = {0: 'ok', 1: 'timeout', 2: 'no response', 3: 'collision', 4: 'RX error', 5: 'buffer too small', 6: 'external field', 7: 'chip'}
 CCID_NAMES = {0x62: 'IccPowerOn', 0x63: 'IccPowerOff', 0x65: 'GetSlotStatus', 0x6F: 'XfrBlock', 0x6C: 'GetParameters',
@@ -109,6 +112,15 @@ def fmt_event(k, p):
             iq = f'I {i:4} Q {q:4} amp {math.hypot(i, q):6.1f} phase {math.degrees(math.atan2(q, i)):7.1f}{gain}'
         return (f'{t:12.3f} ms  ANT  field {"on " if flags & 1 else "off"} {iq}  regc {d1 & 0x7F:#04x}{" ILIM" if d1 & 0x80 else ""}'
                 f'  I_DR {idr / 10:5.1f} mA  VDD_DR {vdr} mV  VDD_TX {vtx} mV' + ('' if flags & 4 else ' (rails bad)'))
+    if k == WAKE:
+        kind, irqs, st = p[4], p[5], p[6]
+        ia, ir, qa, qr = struct.unpack_from('<bbbb', p, 7)
+        if kind == 2:
+            return f'{t:12.3f} ms  WAKE ref     I {ir:4}  Q {qr:4}' + ('  ** pinned near the ADC rail' if irqs & 1 else '')
+        if kind == 1:
+            return f'{t:12.3f} ms  WAKE asleep ' + ('(kept calibration)' if irqs & 1 else '(full calibration)')
+        what = ' '.join(n for b, n in ((0x04, 'I'), (0x08, 'Q'), (0x80, 'meas'), (0x02, 'timer')) if irqs & b) or '?'
+        return f'{t:12.3f} ms  WAKE {what:<7} I {ia:4} ref {ir:4} ({ia - ir:+4})  Q {qa:4} ref {qr:4} ({qa - qr:+4})  status {st:#04x}'
     if k == DROPPED:
         return f'{t:12.3f} ms  !! {struct.unpack_from("<I", p, 4)[0]} events dropped (pipe full)'
     return f'type {k:#04x}: {p.hex(" ")}'
@@ -196,6 +208,36 @@ def main(argv):
         finally:
             d.send(SET_TRACE, struct.pack('<I', 0))
             d.send(SET_MONITOR, struct.pack('<HB', 0, 0))
+    elif cmd == 'wake':
+        opts = argv[2:]
+        p = d.request(SET_WAKEUP, b'', WAKEUP_STATE)
+        if opts:
+            en, per, di, dq, aaw, fl = p[:6]
+            for o in opts:
+                if o in ('on', 'off'): en = o == 'on'
+                elif o == 'every': fl |= 1
+                elif o == 'norecal': fl |= 2
+                elif o.startswith('diff='): di = dq = int(o[5:], 0)
+                elif o.startswith('period='): per = int(o[7:], 0)
+                elif o.startswith('avg='): aaw = int(o[4:], 0)
+            p = d.request(SET_WAKEUP, bytes([en, per, di, dq, aaw, fl]), WAKEUP_STATE)
+        en, per, di, dq, aaw, fl, act = p[:7]; wakes, empty = struct.unpack_from('<II', p, 7)
+        recals = struct.unpack_from('<I', p, 15)[0] if len(p) >= 19 else 0
+        print(f'wake-up {"on" if en else "off"} ({"asleep" if act else "awake"}): period code {per:#x}, diff I {di} Q {dq}, '
+              f'avg code {aaw}{", every measurement" if fl & 1 else ""}{", no recalibration" if fl & 2 else ""}; wakes {wakes} ({empty} found no card), {recals} full calibrations')
+        # Stream only when asked: secs=N, or 'watch' until Ctrl-C.
+        secs = next((float(o[5:]) for o in opts if o.startswith('secs=')), 1e9 if 'watch' in opts else 0)
+        if secs:
+            d.request(SET_TRACE, struct.pack('<I', 0x40 | 0x06), TRACE_MASK)
+            end = time.time() + secs
+            try:
+                while time.time() < end:
+                    for k, p in d.frames(200):
+                        print(fmt_event(k, p), flush=True)
+            except KeyboardInterrupt:
+                pass
+            finally:
+                d.send(SET_TRACE, struct.pack('<I', 0))
     elif cmd == 'trace':
         mask = int(argv[2], 0) if len(argv) > 2 else 0x1F
         secs = float(argv[3]) if len(argv) > 3 else 1e9

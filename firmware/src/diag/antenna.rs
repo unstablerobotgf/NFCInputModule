@@ -46,6 +46,9 @@ pub async fn monitor_task() -> ! {
         }
         let mut nfc = NFC.lock().await;
         let Some(chip) = nfc.as_mut() else { continue };
+        if chip.wu_active() {
+            continue; // measuring would wake it; WAKE events cover this state
+        }
         let t = trace::now_us();
         let mut flags = 0u8;
         let (mut i, mut q, mut d1) = (0i16, 0i16, 0u8);

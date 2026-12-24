@@ -18,8 +18,10 @@ mod init;
 mod measure;
 mod regs;
 mod rf;
+mod wakeup;
 
 pub use measure::DiagRaw;
+pub use wakeup::{WuConfig, WuReading};
 pub use regs::*;
 
 /// Carrier frequency; ISO 14443 timings are given in carrier cycles (1/fc).
@@ -51,11 +53,13 @@ pub struct St25r300 {
     mask: u32, // shadow of IRQ_MASK1..3, 1 = masked
     /// Every IRQ collected since the last transceive started, for diagnosing failures.
     pub seen: u32,
+    /// In wake-up mode; anything that needs the oscillator calls `wu_stop` first.
+    wu: bool,
 }
 
 impl St25r300 {
     pub fn new(p: NfcPins) -> Self {
-        Self { spi: p.spi, nss: p.nss, rst: p.rst, irq_pin: p.irq, pending: 0, mask: irq::ALL, seen: 0 }
+        Self { spi: p.spi, nss: p.nss, rst: p.rst, irq_pin: p.irq, pending: 0, mask: irq::ALL, seen: 0, wu: false }
     }
 
     async fn frame(&mut self, head: &[u8], tx: &[u8], rx: &mut [u8]) {

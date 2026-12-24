@@ -18,6 +18,7 @@ impl DiagRaw {
 impl St25r300 {
     /// One diagnostic ADC measurement (RFAL st25r500DiagMeasure). Needs `en`; borrows rx_en and CEM_A.
     pub async fn diag_measure(&mut self, sel: u8) -> Result<DiagRaw, Error> {
+        self.wu_stop().await?;
         let op = self.read_reg(reg::OPERATION).await;
         if op & op::EN == 0 {
             return Err(Error::OscNotReady(self.read_reg(reg::STATUS1).await));
@@ -45,6 +46,7 @@ impl St25r300 {
 
     /// Several diag measurements in one trigger (`sels` up to 51); returns FIFO byte count, fills `out`.
     pub async fn diag_list(&mut self, sels: &[u8], out: &mut [u8]) -> Result<usize, Error> {
+        self.wu_stop().await?;
         let op = self.read_reg(reg::OPERATION).await;
         if op & op::RX_EN == 0 {
             self.write_reg(reg::OPERATION, op | op::RX_EN).await;
@@ -68,6 +70,7 @@ impl St25r300 {
 
     /// Signed I/Q from Calibrate WU (RFAL st25r500MeasureIQCalib, test reg 02h zeroed). Field must be on.
     pub async fn measure_iq(&mut self) -> Result<(i16, i16), Error> {
+        self.wu_stop().await?;
         let t = self.test_read(0x02).await;
         self.test_write(0x02, 0).await;
         let r = self.exec(cmd::CALIBRATE_WU, Duration::from_millis(5)).await;
@@ -83,6 +86,7 @@ impl St25r300 {
 
     /// Clear WU calibration, then Measure I/Q: signed 8-bit i_adc/q_adc (RFAL st25r500MeasureIQ).
     pub async fn measure_iq_adc(&mut self) -> Result<(i8, i8), Error> {
+        self.wu_stop().await?;
         self.command(cmd::CLEAR_WU_CALIB).await;
         self.exec(cmd::MEASURE_IQ, Duration::from_millis(5)).await?;
         let i = self.read_reg(reg::WU_I_ADC).await as i8;
@@ -92,6 +96,7 @@ impl St25r300 {
 
     /// Adjust Regulators with the field on; returns ANA_DISPLAY1 (i_lim b7, regc 6:0).
     pub async fn adjust_regulators(&mut self) -> Result<u8, Error> {
+        self.wu_stop().await?;
         self.exec(cmd::ADJUST_REGULATORS, Duration::from_millis(4)).await?;
         Ok(self.read_reg(reg::ANA_DISPLAY1).await)
     }

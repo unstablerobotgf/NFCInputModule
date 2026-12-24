@@ -33,6 +33,22 @@ impl St25r300 {
         }
     }
 
+    /// Ready mode: set `en`, wait for I_osc, then check osc_ok and agd_ok (RFAL st25r500OscOn).
+    pub(super) async fn osc_on(&mut self) -> Result<(), Error> {
+        if self.read_reg(reg::OPERATION).await & op::EN != 0 {
+            return Ok(());
+        }
+        self.enable_irq(irq::OSC).await;
+        self.modify(reg::OPERATION, op::EN, op::EN).await;
+        let r = self.wait_irq(irq::OSC, Duration::from_millis(5)).await;
+        self.disable_irq(irq::OSC).await;
+        let s1 = self.read_reg(reg::STATUS1).await;
+        if r.is_err() || s1 & (OSC_OK | AGD_OK) != OSC_OK | AGD_OK {
+            return Err(Error::OscNotReady(s1));
+        }
+        Ok(())
+    }
+
     /// Reset pulse, ID check, oscillator, RC and regulator calibration (RFAL rfalInitialize order).
     pub async fn init(&mut self) -> Result<InitInfo, Error> {
         self.rst.set_high(); // RESET is active high
@@ -41,6 +57,7 @@ impl St25r300 {
         Timer::after_millis(2).await; // tBOOT max 900 us
 
         self.command(cmd::SET_DEFAULT).await;
+        self.wu = false;
         let ic_id = self.read_reg(reg::IC_ID).await;
         if ic_id & 0xF8 != 0xB0 {
             return Err(Error::WrongId(ic_id));
@@ -50,16 +67,7 @@ impl St25r300 {
         self.write_mask().await;
         self.clear_irqs().await;
 
-        if self.read_reg(reg::OPERATION).await & op::EN == 0 {
-            self.enable_irq(irq::OSC).await;
-            self.modify(reg::OPERATION, op::EN, op::EN).await;
-            let r = self.wait_irq(irq::OSC, Duration::from_millis(5)).await;
-            self.disable_irq(irq::OSC).await;
-            let s1 = self.read_reg(reg::STATUS1).await;
-            if r.is_err() || s1 & (OSC_OK | AGD_OK) != OSC_OK | AGD_OK {
-                return Err(Error::OscNotReady(s1));
-            }
-        }
+        self.osc_on().await?;
 
         // RC calibration: DS doesn't list I_dct for it, RFAL waits anyway; timeout is harmless.
         self.enable_irq(irq::DCT).await;

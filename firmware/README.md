@@ -87,6 +87,7 @@ The CDC ACM port is 115200 or anything else; the baud rate is ignored except for
 | Command | Does |
 |:--|:--|
 | `poll on` / `poll off` | Card auto-poll for CCID. Off drops the card and hands the RF to the commands below |
+| `wu [on\|off]`, `wu diff <n> [q]`, `wu period <code>`, `wu avg <code>` | Wake-up between polls (works with auto-poll on); no arguments = settings, counters and live readings |
 | `init` | Resets and brings up the ST25R300. Prints IC_ID (expect 0xB0 to 0xB7), STATUS1 and the regulator setting |
 | `status` | OPERATION, STATUS1 (osc_ok / agd_ok) and IC_ID |
 | `field on` / `field off` | Switches the RF field (with collision avoidance) and sets NFC-A 106 mode |
@@ -144,22 +145,24 @@ Verified on rev0 under Windows: every interface binds its driver with its own na
 
 ## Diagnostics protocol (interface 4, v0)
 
-Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are queued in an 8 KB pipe; a full pipe drops events and reports the count (0xAE) instead of blocking the reader. Host tool: `python tools/diag.py info | ping [n] | bench [ms] | trace [mask] [secs] | record | fault ... | antenna [ms] [secs] [hold] [fine]`.
+Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are queued in an 8 KB pipe; a full pipe drops events and reports the count (0xAE) instead of blocking the reader. Host tool: `python tools/diag.py info | ping [n] | bench [ms] | trace [mask] [secs] | record | fault ... | antenna [ms] [secs] [hold] [fine] | wake [on|off] [diff=N] [period=N] [avg=N] [every] [norecal] [secs=N|watch]`.
 
 | Type | Direction | Payload |
 |:--|:--|:--|
 | 0x01 PING / 0x81 PONG | host / reply | echoed bytes |
 | 0x02 GET_INFO / 0x82 INFO | host / reply | protocol, trace mask u32, uptime us u64, version NUL board |
-| 0x03 SET_TRACE / 0x83 | host / reply | mask u32: 1 RF frames, 2 field, 4 card in/out, 8 CCID, 16 faults, 32 antenna |
+| 0x03 SET_TRACE / 0x83 | host / reply | mask u32: 1 RF frames, 2 field, 4 card in/out, 8 CCID, 16 faults, 32 antenna, 64 wake-up |
 | 0x04 STREAM_TEST / 0xAF, 0x84 | host / reply | ms u16; then 60-byte frames, then frames u32 + elapsed us u32 |
 | 0x05 SET_FAULT / 0x85 | host / reply | drop_rx, bad_crc, flip_tx (odds per 256, 255 = always), delay us u16, injections u16 (0 off, 0xFFFF forever); empty reads back |
 | 0x06 SET_MONITOR / 0x86 | host / reply | period ms u16 (0 off), flags (1 hold the field on, 2 fine I/Q), afe_gain_td (0xFF leave); reply period, flags |
+| 0x07 SET_WAKEUP / 0x87 | host / reply | enabled, wut code, i_diff, q_diff, aaw code, flags (1 IRQ every measurement, 2 no auto recalibration); empty = read back; reply adds active, wakes u32, wakes with no card u32, full calibrations u32 |
 | 0x8F ERROR | reply | command type, code (1 unknown, 2 bad length) |
 | 0xA0 PCD_TX | event | t us u32, bits u16, flags (1 parity, 2 CRC), bytes before the chip adds CRC |
 | 0xA1 PICC_RX | event | t, code (0 ok, 1 timeout, 2 no response, 3 collision, 4 RX error, 5 overflow, 6 external field), detail, bytes incl. CRC |
 | 0xA2 FIELD / 0xA3 CARD | event | t, on; t, present, SAK, UID |
 | 0xA5 FAULT | event | t, kind (1 bit flipped: byte, bit; 2 CRC inverted; 3 TX delayed; 4 reply dropped) |
 | 0xA6 ANTENNA | event | t, flags (1 field on, 2 I/Q ok, 4 rails ok, 8 fine), I i16, Q i16, regc, I_VDD_DR 0.1 mA u16, VDD_DR mV u16, VDD_TX mV u16, afe_gain_td |
+| 0xA7 WAKE | event | t, kind (0 WU IRQ, 1 asleep, 2 first reference), IRQ3 WU bits (kind 1: 1 = kept calibration; kind 2: 1 = pinned), WU status, I adc i8, I ref i8, Q adc i8, Q ref i8 |
 | 0xA4 CCID | event | t, dir (0 host to reader), type, slot, seq, 3 header bytes, length u16, first 64 data bytes |
 
 Measured on rev0 (Windows, WinUSB): ping median 0.17 ms; `bench` 658 kB/s with 30,696 of 30,696 frames in order. A full RATS / GET DATA / DESELECT session traced by the reader matched the scope's decode of the air byte for byte.
@@ -182,6 +185,8 @@ A single-file WebUSB page in the Sierpinski Systems house style. It shows the re
 - **Verified:** a recorded PC/SC session replays and renders, and the card panel learns the UID, kind and ATS text from the anticollision. **Not yet verified:** connecting live over WebUSB, which needs a person to pick the device in Chrome's chooser.
 
 **Antenna monitor** (`diag.py antenna 20 10 hold fine`, or the web page's Antenna box) samples about 47 times a second while trace mask 32 is on. Fine mode runs Calibrate WU and reads its 9-bit result, which is steady to the last step; the quick Measure I/Q is 8-bit and flickers by one. Hold keeps auto-poll from dropping the field between cards. Sample recordings and what a card and a hand look like are in `analysis/antenna_recordings/`.
+
+**Wake-up** (`wu on` on the console, or `diag.py wake on`; off by default) lets the chip sleep between polls. It wakes up every 100 ms, pulses the field and compares I/Q with an auto-averaged reference. Any movement past the window (default 7, about 8 is safe on rev0, where empty-coil noise is about 4) triggers one real poll. A palm moves I/Q as much as some cards do, so if nothing answers, the reader goes back to sleep with the current state as the reference, and it polls every 30 s regardless. The calibration is reused across restarts: calibrating while a hand moves can pin the reference at the ADC rail (about 87) and blind it. A reference within 12 of the rail polls every 2 s and recalibrates at the next restart. Keep `|ref| + diff` at 63 or less, or the chip recalibrates on every measurement (`norecal` for wide observation windows).
 
 ## Scope tools (`tools/scope/`)
 
@@ -210,7 +215,7 @@ The serial is the chip UID (`embassy_stm32::uid::uid_hex()`). An earlier build u
 
 ## Next
 
-- Low-power card wake-up: the ST25R300 wake-up timer with I/Q thresholds and auto-averaging, so the full field only comes on when something moves the coil. Thresholds from the recordings; check warm-up drift (cold start vs minutes of field-on) first.
+- Wake-up: measure idle current, decide whether to turn it on by default, test warm-up drift (cold start vs minutes of field-on), and add it to the web page.
 - Self-test at boot: every rail against its datasheet window, reported on the console and the diagnostics pipe.
 - An fwupd quirk tying 1209:0001 to the ROM's 0483:DF11, tested on Linux.
 - Diagnostics throughput (658 kB/s now; full-speed bulk allows about 1 MB/s) and trimming MSIS against HSI48 so timestamps are accurate.

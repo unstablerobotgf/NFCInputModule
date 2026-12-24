@@ -3,16 +3,17 @@
 
 pub mod isodep;
 pub mod pcsc;
+pub mod wake;
 
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, Ordering, Ordering::Relaxed};
 use defmt::{error, info};
 use embassy_sync::blocking_mutex::raw::ThreadModeRawMutex;
 use embassy_sync::mutex::Mutex;
 use embassy_sync::signal::Signal;
-use embassy_time::Timer;
+use embassy_time::{Duration, Instant, Timer};
 
 use crate::board::NfcPins;
-use crate::st25r300::{Error, St25r300};
+use crate::st25r300::{Error, St25r300, WuReading};
 use isodep::IsoDep;
 
 pub static NFC: Mutex<ThreadModeRawMutex, Option<St25r300>> = Mutex::new(None);
@@ -115,16 +116,28 @@ async fn present(chip: &mut St25r300, card: &mut Card) -> bool {
     }
 }
 
-/// Owns the RF while POLLING is on: finds a card, then checks it is still there.
+/// Owns the RF while POLLING is on: finds a card, then checks it is still there. With no card and
+/// `wake::ENABLED`, the chip sleeps in wake-up mode and is only polled when it wakes (or every 30 s).
 pub async fn poll_loop() -> ! {
     let mut was_present = false;
+    let mut wu_gen = 0u32;
+    let mut last_poll = Instant::now();
+    // Calibrate only when needed: a calibration taken while a hand moves can pin the ADC at a rail.
+    let (mut need_cal, mut ref_checked, mut pinned) = (true, true, false);
+    let mut wu_started = Instant::now();
     loop {
-        Timer::after_millis(250).await;
+        Timer::after_millis(if wake::ACTIVE.load(Relaxed) { 50 } else { 250 }).await;
         let mut card = CARD.lock().await;
         if !POLLING.load(Ordering::Relaxed) {
             if card.take().is_some() {
                 was_present = false;
                 SLOT_CHANGED.signal(false);
+            }
+            need_cal = true; // console commands may reset the chip or run Calibrate WU
+            if wake::ACTIVE.swap(false, Relaxed) {
+                if let Some(chip) = NFC.lock().await.as_mut() {
+                    let _ = chip.wu_stop().await;
+                }
             }
             continue;
         }
@@ -134,19 +147,68 @@ pub async fn poll_loop() -> ! {
             // two misses in a row before declaring it gone: a lost frame must not end the host's session
             Some(c) => present(chip, c).await || present(chip, c).await,
             None => {
+                let use_wu = wake::ENABLED.load(Relaxed) && !crate::diag::antenna::holding_field();
+                let mut woke = false;
+                if use_wu && chip.wu_active() && wake::GEN.load(Relaxed) == wu_gen {
+                    if !ref_checked && wu_started.elapsed() >= Duration::from_millis(200) {
+                        let mut r = chip.wu_peek().await;
+                        if r.i_ref != 0 || r.q_ref != 0 {
+                            ref_checked = true;
+                            pinned = r.i_ref.unsigned_abs() >= wake::PINNED || r.q_ref.unsigned_abs() >= wake::PINNED;
+                            need_cal |= pinned;
+                            r.irqs = u8::from(pinned);
+                            crate::diag::trace::wake(crate::diag::trace::wake_kind::REF, &r);
+                        }
+                    }
+                    if let Some(r) = chip.wu_check().await {
+                        crate::diag::trace::wake(crate::diag::trace::wake_kind::EVENT, &r);
+                        woke = r.woke();
+                    }
+                    let fallback = if pinned { Duration::from_millis(wake::PINNED_FALLBACK_MS) } else { Duration::from_secs(wake::FALLBACK_SECS) };
+                    if !woke && last_poll.elapsed() < fallback {
+                        continue; // still asleep, nothing moved
+                    }
+                }
                 if !chip.field_is_on().await {
+                    // field_on leaves WU first
                     if chip.field_on().await.is_err() {
+                        wake::ACTIVE.store(false, Relaxed);
                         continue; // another reader's field is up; try again next round
                     }
                     chip.nfca_mode().await;
                 }
+                last_poll = Instant::now();
                 *card = activate(chip).await;
+                if woke {
+                    wake::WAKES.fetch_add(1, Relaxed);
+                    if card.is_none() {
+                        wake::EMPTY_WAKES.fetch_add(1, Relaxed);
+                    }
+                }
+                if card.is_none() && use_wu {
+                    // Back to sleep with a fresh reference, so whatever is there now is "nothing moved".
+                    chip.field_off().await;
+                    wu_gen = wake::GEN.load(Relaxed);
+                    let mut c = wake::config();
+                    // The antenna monitor's Calibrate WU overwrites the stored calibration.
+                    c.keep_cal = !need_cal && !crate::diag::antenna::running();
+                    chip.wu_start(c).await;
+                    if !c.keep_cal {
+                        need_cal = false;
+                        wake::RECALS.fetch_add(1, Relaxed);
+                    }
+                    (wu_started, ref_checked, pinned) = (Instant::now(), false, false);
+                    let mut r = WuReading::default();
+                    r.irqs = u8::from(c.keep_cal);
+                    crate::diag::trace::wake(crate::diag::trace::wake_kind::START, &r);
+                }
                 card.is_some()
             }
         };
+        wake::ACTIVE.store(chip.wu_active(), Relaxed);
         if !is_present {
             *card = None;
-            if !crate::diag::antenna::holding_field() {
+            if !crate::diag::antenna::holding_field() && !chip.wu_active() {
                 chip.field_off().await;
             }
         }

@@ -25,6 +25,14 @@ pub mod reg {
     pub const RX_ANA2: u8 = 0x0A; // afe_gain_rw 7:4, afe_gain_td 3:0
     pub const ANA_DISPLAY1: u8 = 0x48;
     pub const ANA_DISPLAY2: u8 = 0x49;
+    pub const RX_ANA1: u8 = 0x09; // gain_boost b2 (on during WU, RFAL WAKEUP_ON)
+    pub const WU_CONF1: u8 = 0x27; // wut 7:4
+    pub const WU_CONF3: u8 = 0x29; // skip_recal b7, skip_cal b6, iq_aaref b3, td_mf b2, td_mt 1:0
+    pub const WU_I_CONF: u8 = 0x2A; // i_iirqm b6, i_aaw 5:3, tdi_en 2:0
+    pub const WU_Q_CONF: u8 = 0x2F;
+    pub const WU_I_REF: u8 = 0x2E;
+    pub const WU_Q_REF: u8 = 0x33;
+    pub const WU_STATUS: u8 = 0x47; // q_tdi 6:4, i_tdi 2:0 (above / inside / below)
     pub const WU_I_DELTA: u8 = 0x2B;
     pub const WU_I_CAL: u8 = 0x2C;
     pub const WU_Q_DELTA: u8 = 0x30;
@@ -41,6 +49,7 @@ pub mod op {
     pub const RX_EN: u8 = 1 << 5;
     pub const VDDDR_EN: u8 = 1 << 4;
     pub const EN: u8 = 1 << 3; // oscillator + VDD_A/VDD_D (ready mode)
+    pub const WU_EN: u8 = 1 << 0; // wake-up mode, entered from power-down (en = 0)
 }
 
 pub mod spi_op {
@@ -77,7 +86,12 @@ pub mod irq {
     pub const RXE_CEA: u32 = 1 << 9;
     pub const NRE: u32 = 1 << 14;
     pub const OSC: u32 = 1 << 16;
+    pub const WUT: u32 = 1 << 17;
+    pub const WUI: u32 = 1 << 18;
+    pub const WUQ: u32 = 1 << 19;
     pub const DCT: u32 = 1 << 20;
+    pub const WUTME: u32 = 1 << 23; // after every WU measurement
+    pub const WU_ALL: u32 = WUT | WUI | WUQ | WUTME;
     pub const ALL: u32 = 0x00FF_FFFF;
 }
 

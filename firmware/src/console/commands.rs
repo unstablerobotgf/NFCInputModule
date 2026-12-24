@@ -28,7 +28,11 @@ pub const HELP: &str = "poll on|off      card auto-poll for CCID (on at boot); o
                         rats             WUPA + select + RATS: opens an ISO-DEP session, prints the ATS\r\n\
                         apdu <hex>       send one APDU in the open session (spaces between bytes allowed)\r\n\
                         getversion       DESFire GetVersion (wrapped 90 60 00 00 00) in the open session\r\n\
-                        deselect         S(DESELECT): ends the session, card goes to HALT\r\n";
+                        deselect         S(DESELECT): ends the session, card goes to HALT\r\n\
+                        wu [on|off]      low-power card detection between polls; no args = settings and live readings\r\n\
+                        wu diff <n> [q]  window half-width in ADC LSBs (I, then Q; one value sets both)\r\n\
+                        wu period <code> wake-up timer: 0 12.5 ms, 4 100 ms, 7 200 ms, 0xC 500 ms, 0xE 1 s\r\n\
+                        wu avg <code>    auto-average weight: 0 4, 3 32, 5 64, 7 128\r\n";
 
 fn hex(s: &str) -> Option<u8> {
     u8::from_str_radix(s.trim_start_matches("0x"), 16).ok()
@@ -74,6 +78,7 @@ pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
             [s @ ("on" | "off")] => {
                 crate::reader::POLLING.store(*s == "on", core::sync::atomic::Ordering::Relaxed);
                 if *s == "off" {
+                    let _ = chip.wu_stop().await;
                     chip.field_off().await;
                 }
                 let _ = write!(out, "auto-poll {s}\r\n");
@@ -86,7 +91,7 @@ pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
         return;
     }
     // Only the register peeks may run while CCID owns the RF.
-    if crate::reader::POLLING.load(core::sync::atomic::Ordering::Relaxed) && !matches!(cmd, "status" | "rd" | "dump") {
+    if crate::reader::POLLING.load(core::sync::atomic::Ordering::Relaxed) && !matches!(cmd, "status" | "rd" | "dump" | "wu") {
         let _ = out.push_str("auto-poll is on (CCID owns the reader): run 'poll off' first\r\n");
         return;
     }
@@ -96,6 +101,7 @@ pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
         *dep = None;
     }
     match (cmd, args) {
+        ("wu", _) => wu(chip, args, out).await,
         ("init", _) => match chip.init().await {
             Ok(i) => {
                 let _ = write!(out, "IC_ID {:#04x} STATUS1 {:#04x} regc {:#04x}\r\n", i.ic_id, i.status1, i.regc);
@@ -502,4 +508,40 @@ fn irq_trail(out: &mut String<512>, seen: u32) {
         }
     }
     let _ = out.push_str("\r\n");
+}
+
+async fn wu(chip: &mut crate::st25r300::St25r300, args: &[&str], out: &mut String<512>) {
+    use crate::reader::wake;
+    use core::sync::atomic::Ordering::Relaxed;
+    let num = |s: &str| if let Some(h) = s.strip_prefix("0x") { u8::from_str_radix(h, 16).ok() } else { s.parse::<u8>().ok() };
+    let mut c = wake::config();
+    let mut en = wake::ENABLED.load(Relaxed);
+    match args {
+        [] => {}
+        ["on"] => en = true,
+        ["off"] => en = false,
+        ["diff", n] if num(n).is_some() => (c.i_diff, c.q_diff) = (num(n).unwrap(), num(n).unwrap()),
+        ["diff", i, q] if num(i).is_some() && num(q).is_some() => (c.i_diff, c.q_diff) = (num(i).unwrap(), num(q).unwrap()),
+        ["period", n] if num(n).is_some_and(|v| v <= 0x0F) => c.period = num(n).unwrap(),
+        ["avg", n] if num(n).is_some_and(|v| v <= 7) => c.aaw = num(n).unwrap(),
+        _ => {
+            let _ = out.push_str("usage: wu [on|off] | wu diff <n> [q] | wu period <0-15> | wu avg <0-7>\r\n");
+            return;
+        }
+    }
+    if !args.is_empty() {
+        wake::set(en, c);
+    }
+    let _ = write!(
+        out,
+        "wake-up {} ({}): period code {:#x}, diff I {} Q {}, avg code {}; wakes {} ({} found no card), {} full calibrations\r\n",
+        if en { "on" } else { "off" },
+        if wake::ACTIVE.load(Relaxed) { "chip asleep" } else { "chip awake" },
+        c.period, c.i_diff, c.q_diff, c.aaw,
+        wake::WAKES.load(Relaxed), wake::EMPTY_WAKES.load(Relaxed), wake::RECALS.load(Relaxed),
+    );
+    if chip.wu_active() {
+        let r = chip.wu_peek().await;
+        let _ = write!(out, "I adc {} ref {}, Q adc {} ref {}, status {:#04x}\r\n", r.i_adc, r.i_ref, r.q_adc, r.q_ref, r.status);
+    }
 }

@@ -7,7 +7,7 @@ use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::pipe::Pipe;
 
-use crate::st25r300::Error;
+use crate::st25r300::{Error, WuReading};
 
 pub static PIPE: Pipe<CriticalSectionRawMutex, 8192> = Pipe::new();
 /// Enabled categories (`cat::*`); 0 until a host asks, so tracing costs one load per hook.
@@ -21,6 +21,7 @@ pub mod cat {
     pub const CCID: u32 = 1 << 3;
     pub const FAULT: u32 = 1 << 4;
     pub const ANTENNA: u32 = 1 << 5;
+    pub const WAKE: u32 = 1 << 6;
 }
 
 /// Frame types. 0x0_ host commands, 0x8_ replies, 0xA_ events.
@@ -31,12 +32,14 @@ pub mod ty {
     pub const STREAM_TEST: u8 = 0x04;
     pub const SET_FAULT: u8 = 0x05;
     pub const SET_MONITOR: u8 = 0x06;
+    pub const SET_WAKEUP: u8 = 0x07;
     pub const PONG: u8 = 0x81;
     pub const INFO: u8 = 0x82;
     pub const TRACE_MASK: u8 = 0x83;
     pub const STREAM_DONE: u8 = 0x84;
     pub const FAULT_STATE: u8 = 0x85;
     pub const MONITOR_STATE: u8 = 0x86;
+    pub const WAKEUP_STATE: u8 = 0x87;
     pub const ERROR: u8 = 0x8F;
     pub const PCD_TX: u8 = 0xA0;
     pub const PICC_RX: u8 = 0xA1;
@@ -45,6 +48,7 @@ pub mod ty {
     pub const CCID: u8 = 0xA4;
     pub const FAULT: u8 = 0xA5;
     pub const ANTENNA: u8 = 0xA6;
+    pub const WAKE: u8 = 0xA7;
     pub const DROPPED: u8 = 0xAE;
     pub const STREAM: u8 = 0xAF;
 }
@@ -141,5 +145,21 @@ pub fn ccid(dir: u8, kind: u8, slot: u8, seq: u8, hdr: [u8; 3], data: &[u8]) {
 pub fn fault(kind: u8, a: u8, b: u8) {
     if enabled(cat::FAULT) {
         push(ty::FAULT, &[&now_us().to_le_bytes(), &[kind, a, b]]);
+    }
+}
+
+pub mod wake_kind {
+    /// A WU IRQ: threshold (I_wui/I_wuq), or I_wutme when every measurement is reported.
+    pub const EVENT: u8 = 0;
+    /// The poll loop put the chip (back) into WU.
+    pub const START: u8 = 1;
+    /// First reference after a start; irqs b0 = pinned near the ADC rail.
+    pub const REF: u8 = 2;
+}
+
+/// `[t][kind][IRQ3 WU bits][WU status][i_adc][i_ref][q_adc][q_ref]` (ADC and references are i8).
+pub fn wake(kind: u8, r: &WuReading) {
+    if enabled(cat::WAKE) {
+        push(ty::WAKE, &[&now_us().to_le_bytes(), &[kind, r.irqs, r.status, r.i_adc as u8, r.i_ref as u8, r.q_adc as u8, r.q_ref as u8]]);
     }
 }

@@ -186,7 +186,21 @@ async fn command(kind: u8, p: &[u8]) {
             let f = u8::from(HOLD_FIELD.load(Relaxed)) | u8::from(FINE.load(Relaxed)) << 1;
             trace::push_wait(ty::MONITOR_STATE, &[&ms, &[f]]).await;
         }
-        ty::SET_TRACE | ty::STREAM_TEST | ty::SET_FAULT | ty::SET_MONITOR => error(kind, 2).await,
+        // [enabled][wut code][i_diff][q_diff][aaw code][flags: b0 IRQ every measurement, b1 no auto recalibration];
+        // empty = read back.
+        // Reply adds [active][wakes u32][wakes that found no card u32][full calibrations u32]. Events need cat::WAKE.
+        ty::SET_WAKEUP if matches!(p.len(), 0 | 6) => {
+            use crate::reader::wake;
+            if p.len() == 6 {
+                let c = crate::st25r300::WuConfig { period: p[1], i_diff: p[2], q_diff: p[3], aaw: p[4], every: p[5] & 1 != 0, no_recal: p[5] & 2 != 0, keep_cal: false };
+                wake::set(p[0] != 0, c);
+            }
+            let c = wake::config();
+            let state = [u8::from(wake::ENABLED.load(Relaxed)), c.period, c.i_diff, c.q_diff, c.aaw, u8::from(c.every) | u8::from(c.no_recal) << 1, u8::from(wake::ACTIVE.load(Relaxed))];
+            let n = [&wake::WAKES, &wake::EMPTY_WAKES, &wake::RECALS].map(|a| a.load(Relaxed).to_le_bytes());
+            trace::push_wait(ty::WAKEUP_STATE, &[&state, &n[0], &n[1], &n[2]]).await;
+        }
+        ty::SET_TRACE | ty::STREAM_TEST | ty::SET_FAULT | ty::SET_MONITOR | ty::SET_WAKEUP => error(kind, 2).await,
         _ => error(kind, 1).await,
     }
 }
