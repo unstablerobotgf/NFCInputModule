@@ -63,6 +63,9 @@ async fn main(spawner: Spawner) {
     spawner.spawn(sleep_task(b.sleep_n).unwrap());
     spawner.spawn(nfc::nfc_task(b.nfc).unwrap());
     spawner.spawn(antenna::monitor_task().unwrap());
+
+    Timer::after_secs(60).await;
+    crash::clear_streak(); // a stable minute: the next crash restarts the app again
 }
 
 #[embassy_executor::task]

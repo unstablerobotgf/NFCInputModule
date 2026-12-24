@@ -36,14 +36,17 @@ pub const HELP: &str = "poll on|off      card auto-poll for CCID (on at boot); o
 #[embassy_executor::task]
 pub async fn nfc_task(pins: NfcPins) -> ! {
     let mut chip = St25r300::new(pins);
-    // Skipped after a crash, so a fault in bring-up can't loop the board through DFU.
-    if crate::crash::pending() {
-        error!("previous run crashed; skipping ST25R300 auto-init (use 'init')");
-    } else {
-        match chip.init().await {
-            Ok(i) => info!("ST25R300 up: id {=u8:#x} status1 {=u8:#x} regc {=u8:#x}", i.ic_id, i.status1, i.regc),
-            Err(e) => error!("ST25R300 init failed: {}", e),
+    // After two crashes in a row, wait for a stable minute (main clears the streak) before touching
+    // the chip, so a fault in bring-up becomes a slow retry instead of a reboot loop.
+    if crate::crash::streak() >= 2 {
+        error!("crashed twice in a row; ST25R300 auto-init waits for a stable minute");
+        while crate::crash::streak() != 0 {
+            embassy_time::Timer::after_secs(1).await;
         }
+    }
+    match chip.init().await {
+        Ok(i) => info!("ST25R300 up: id {=u8:#x} status1 {=u8:#x} regc {=u8:#x}", i.ic_id, i.status1, i.regc),
+        Err(e) => error!("ST25R300 init failed: {}", e),
     }
     *NFC.lock().await = Some(chip);
     crate::reader::poll_loop().await

@@ -172,10 +172,10 @@ For a Rigol DHO802 on USB (WinUSB bound with Zadig, pyvisa + pyvisa-py) and a se
 
 ## Crash recorder
 
-A panic or HardFault writes its message (or PC, LR, CFSR, HFSR, BFAR, MMFAR) to `0x2008_0000` in SRAM3, then reboots into the ROM DFU bootloader. So a crash shows up as "STM32 BOOTLOADER" instead of a silent hang.
+A panic or HardFault writes its message (or PC, LR, CFSR, HFSR, BFAR, MMFAR) to `0x2008_0000` in SRAM3 and restarts the app. The third crash in a row (no stable minute in between) reboots into the ROM DFU bootloader instead, so a crash loop shows up as "STM32 BOOTLOADER" rather than a board that keeps dropping off USB. `crashtest` on the console panics on purpose to exercise this.
 
 - The ROM only uses RAM up to `0x2000_3FFF`, so the record survives. Start the app with `-s` (no power cycle), and the next console connection prints it once.
-- After a crash, ST25R300 auto-init is skipped, so a fault in bring-up can't loop the board through DFU. Use `init` by hand.
+- After two crashes in a row, ST25R300 auto-init waits for a stable minute, so a fault in chip bring-up becomes a slow retry instead of a reboot loop. `init` still works by hand.
 
 ## USB serial number
 

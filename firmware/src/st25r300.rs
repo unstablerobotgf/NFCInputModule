@@ -387,6 +387,13 @@ impl St25r300 {
     async fn wait_irq(&mut self, bits: u32, timeout: Duration) -> Result<u32, Error> {
         let deadline = Instant::now() + timeout;
         loop {
+            // Checked here too: with IRQ stuck high, wait_for_high returns at once and never times out.
+            if Instant::now() >= deadline {
+                self.collect_irqs().await;
+                let hit = self.pending & bits;
+                self.pending &= !hit;
+                return if hit != 0 { Ok(hit) } else { Err(Error::Timeout) };
+            }
             if self.irq_pin.is_high() {
                 self.collect_irqs().await;
             }

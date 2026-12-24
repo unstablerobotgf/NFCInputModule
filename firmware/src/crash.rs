@@ -1,5 +1,6 @@
-//! Crash recorder: a panic or HardFault writes its text to fixed RAM, then reboots into ROM DFU.
-//! The ROM only uses 0x2000_0000..0x2000_3FFF, so the record survives for a DFU read or the console.
+//! Crash recorder: a panic or HardFault writes its text to fixed RAM and restarts the app; the third
+//! crash in a row (no stable minute between) goes to ROM DFU instead. The ROM only uses
+//! 0x2000_0000..0x2000_3FFF, so the record survives for a DFU read or the console.
 
 use core::fmt::Write;
 use core::ptr::{addr_of_mut, read_volatile, write_volatile};
@@ -8,12 +9,17 @@ use core::ptr::{addr_of_mut, read_volatile, write_volatile};
 pub const ADDR: u32 = 0x2008_0000;
 const MAGIC: u32 = 0xDEAD_C0DE;
 const CAP: usize = 248;
+/// Upper half tags `streak` as valid (SRAM is random at power-on).
+const STREAK_TAG: u32 = 0x5743_0000;
+/// Consecutive crashes before parking in ROM DFU.
+const DFU_AFTER: u32 = 3;
 
 #[repr(C)]
 struct Record {
     magic: u32,
     len: u32,
     text: [u8; CAP],
+    streak: u32,
 }
 
 fn rec() -> *mut Record {
@@ -35,12 +41,25 @@ impl Write for Recorder {
 }
 
 fn finish(len: usize) -> ! {
+    let n = streak() + 1;
     unsafe {
         write_volatile(addr_of_mut!((*rec()).len), len as u32);
         write_volatile(addr_of_mut!((*rec()).magic), MAGIC);
+        write_volatile(addr_of_mut!((*rec()).streak), STREAK_TAG | n);
     }
     cortex_m::asm::dsb();
-    crate::boot::reboot_to_bootloader()
+    if n >= DFU_AFTER { crate::boot::reboot_to_bootloader() } else { crate::boot::reboot() }
+}
+
+/// Crashes in a row since the last stable minute (0 if none).
+pub fn streak() -> u32 {
+    let s = unsafe { read_volatile(addr_of_mut!((*rec()).streak)) };
+    if s & 0xFFFF_0000 == STREAK_TAG { s & 0xFFFF } else { 0 }
+}
+
+/// Called once the app has run a while without crashing.
+pub fn clear_streak() {
+    unsafe { write_volatile(addr_of_mut!((*rec()).streak), 0) };
 }
 
 /// True if the previous run crashed and nobody has read the record yet.

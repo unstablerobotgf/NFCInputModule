@@ -229,7 +229,8 @@ impl<'d, D: Driver<'d>> CcidReader<'d, D> {
         if n < HEADER_LEN {
             return Ok(Command { message_type: pkt[0], slot: 0, seq: 0, specific: [0; 3], payload: &[], overrun: true });
         }
-        let total = HEADER_LEN + u32::from_le_bytes([pkt[1], pkt[2], pkt[3], pkt[4]]) as usize;
+        // Saturate: a host-sent dwLength near u32::MAX must not wrap below HEADER_LEN (slice panic).
+        let total = HEADER_LEN.saturating_add(u32::from_le_bytes([pkt[1], pkt[2], pkt[3], pkt[4]]) as usize);
         let mut have = n.min(buf.len());
         buf[..have].copy_from_slice(&pkt[..have]);
         let mut seen = n;

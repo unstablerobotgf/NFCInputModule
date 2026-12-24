@@ -171,7 +171,8 @@ async fn run(cmd: &str, out: &mut String<512>) {
                 "board            which pin map this build uses\r\n\
                  sleep            state of the laptop ~SLEEP line\r\n\
                  dfu              reboot into the ROM USB DFU bootloader\r\n\
-                 reset            reboot this firmware\r\n",
+                 reset            reboot this firmware\r\n\
+                 crashtest        panic on purpose (restarts the app; the 3rd in a row goes to DFU)\r\n",
             );
             let _ = out.push_str(nfc::HELP);
         }
@@ -187,6 +188,10 @@ async fn run(cmd: &str, out: &mut String<512>) {
             boot::reboot_to_bootloader();
         }
         Some("reset") => boot::reboot(),
+        Some("crashtest") => {
+            Timer::after(Duration::from_millis(20)).await; // let the echo out first
+            panic!("crashtest (streak before: {})", crate::crash::streak());
+        }
         Some(other) => {
             // collect() on a full heapless Vec panics, so refuse long lines instead
             let mut args: heapless::Vec<&str, 8> = heapless::Vec::new();
