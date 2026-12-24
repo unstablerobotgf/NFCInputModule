@@ -118,5 +118,5 @@ pub async fn detach_task() -> ! {
     DETACH.wait().await;
     defmt::warn!("DFU_DETACH: rebooting to the ROM bootloader");
     Timer::after_millis(50).await; // let the status stage reach the host first
-    crate::boot::reboot_to_bootloader();
+    crate::system::boot::reboot_to_bootloader();
 }

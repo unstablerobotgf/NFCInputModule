@@ -8,8 +8,8 @@ use embassy_stm32::usb::Driver;
 use embassy_stm32::peripherals;
 use embassy_time::{Duration, Timer};
 
-use crate::ccid_class::*;
-use crate::nfc::NFC;
+use crate::usb::ccid_class::*;
+use crate::reader::NFC;
 use crate::reader::{self, CARD, Card, SLOT_CHANGED};
 
 pub type UsbDriver = Driver<'static, peripherals::USB_OTG_FS>;
@@ -58,7 +58,7 @@ pub async fn ccid_task(mut rx: CcidReader<'static, UsbDriver>, mut tx: CcidWrite
                 Ok(c) => c,
                 Err(_) => break, // bus reset or unconfigured: wait for the host again
             };
-            crate::trace::ccid(0, cmd.message_type, cmd.slot, cmd.seq, cmd.specific, cmd.payload);
+            crate::diag::trace::ccid(0, cmd.message_type, cmd.slot, cmd.seq, cmd.specific, cmd.payload);
             if handle(&cmd, &mut tx).await.is_err() {
                 break;
             }
@@ -107,7 +107,7 @@ async fn handle(cmd: &Command<'_>, tx: &mut CcidWriter<'static, UsbDriver>) -> R
                 }
             }
             let mut atr = [0u8; 33];
-            let n = reader::atr(c, &mut atr);
+            let n = reader::pcsc::atr(c, &mut atr);
             c.powered = true;
             c.dirty = false;
             info!("IccPowerOn: ATR {=[u8]:x}", atr[..n]);
@@ -132,7 +132,7 @@ async fn handle(cmd: &Command<'_>, tx: &mut CcidWriter<'static, UsbDriver>) -> R
             let mut resp = [0u8; MAX_APDU_LEN];
             // Long card waits (S(WTX), chained frames) get a time-extension message every second.
             let r = {
-                let mut work = pin!(reader::xfr(chip, c, cmd.payload, &mut resp));
+                let mut work = pin!(reader::pcsc::xfr(chip, c, cmd.payload, &mut resp));
                 loop {
                     match select(&mut work, Timer::after(Duration::from_secs(1))).await {
                         Either::First(r) => break r,
@@ -142,7 +142,7 @@ async fn handle(cmd: &Command<'_>, tx: &mut CcidWriter<'static, UsbDriver>) -> R
             };
             match r {
                 Ok(n) => tx.send_data_block(slot, seq, ICC_ACTIVE, 0, &resp[..n]).await,
-                Err(reader::XfrError::Mute) => tx.send_data_block(slot, seq, CMD_FAILED | ICC_ACTIVE, ERR_ICC_MUTE, &[]).await,
+                Err(reader::pcsc::XfrError::Mute) => tx.send_data_block(slot, seq, CMD_FAILED | ICC_ACTIVE, ERR_ICC_MUTE, &[]).await,
             }
         }
 

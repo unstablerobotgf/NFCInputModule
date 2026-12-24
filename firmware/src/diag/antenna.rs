@@ -5,9 +5,9 @@ use core::sync::atomic::{AtomicBool, AtomicU16, AtomicU8, Ordering::Relaxed};
 
 use embassy_time::Timer;
 
-use crate::nfc::NFC;
+use crate::reader::NFC;
 use crate::st25r300::{diag, reg};
-use crate::trace::{self, cat, ty};
+use crate::diag::trace::{self, cat, ty};
 
 /// Sample period in ms; 0 = off.
 pub static PERIOD_MS: AtomicU16 = AtomicU16::new(0);

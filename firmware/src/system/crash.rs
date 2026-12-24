@@ -48,7 +48,7 @@ fn finish(len: usize) -> ! {
         write_volatile(addr_of_mut!((*rec()).streak), STREAK_TAG | n);
     }
     cortex_m::asm::dsb();
-    if n >= DFU_AFTER { crate::boot::reboot_to_bootloader() } else { crate::boot::reboot() }
+    if n >= DFU_AFTER { crate::system::boot::reboot_to_bootloader() } else { crate::system::boot::reboot() }
 }
 
 /// Crashes in a row since the last stable minute (0 if none).

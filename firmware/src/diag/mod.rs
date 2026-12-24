@@ -1,6 +1,10 @@
 //! Diagnostics vendor interface: one bulk pair, WinUSB on Windows (MS OS 2.0), libusb on Linux, WebUSB in
 //! Chromium. Both directions carry `trace` frames: host commands on OUT, replies and events on IN.
 
+pub mod antenna;
+pub mod fault;
+pub mod trace;
+
 use core::mem::MaybeUninit;
 use core::sync::atomic::Ordering::Relaxed;
 
@@ -10,7 +14,7 @@ use embassy_usb::msos::{CompatibleIdFeatureDescriptor, PropertyData, RegistryPro
 use embassy_usb::types::StringIndex;
 use embassy_usb::{Builder, Handler};
 
-use crate::trace::{self, ty, PIPE};
+use trace::{ty, PIPE};
 use crate::usb::UsbDriver;
 
 pub const PROTOCOL_VERSION: u8 = 0;
@@ -161,14 +165,14 @@ async fn command(kind: u8, p: &[u8]) {
         // [drop_rx][bad_crc][flip_tx][delay us u16][remaining u16]; empty = read back
         ty::SET_FAULT if p.is_empty() || p.len() == 7 => {
             if let Ok(b) = <&[u8; 7]>::try_from(p) {
-                crate::fault::set(crate::fault::Faults::from_bytes(b));
+                crate::diag::fault::set(crate::diag::fault::Faults::from_bytes(b));
             }
-            trace::push_wait(ty::FAULT_STATE, &[&crate::fault::get().to_bytes()]).await;
+            trace::push_wait(ty::FAULT_STATE, &[&crate::diag::fault::get().to_bytes()]).await;
         }
         // [period ms u16 (0 off)][flags: b0 hold field, b1 fine (9-bit calibration I/Q)][afe_gain_td or 0xFF]; empty = read back.
         // Samples also need cat::ANTENNA. A 3-byte form (no gain) is still accepted.
         ty::SET_MONITOR if matches!(p.len(), 0 | 3 | 4) => {
-            use crate::antenna::{FINE, HOLD_FIELD, MIN_PERIOD_MS, PERIOD_MS, TD_GAIN};
+            use crate::diag::antenna::{FINE, HOLD_FIELD, MIN_PERIOD_MS, PERIOD_MS, TD_GAIN};
             if p.len() >= 3 {
                 let ms = u16::from_le_bytes([p[0], p[1]]);
                 PERIOD_MS.store(if ms == 0 { 0 } else { ms.max(MIN_PERIOD_MS) }, Relaxed);

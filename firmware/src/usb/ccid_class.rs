@@ -263,7 +263,7 @@ impl<'d, D: Driver<'d>> CcidWriter<'d, D> {
     pub async fn send(&mut self, message_type: u8, slot: u8, seq: u8, status: u8, error: u8, specific: u8, data: &[u8]) -> Result<(), EndpointError> {
         let mut msg = [0u8; MAX_MESSAGE_LEN];
         let data = &data[..data.len().min(MAX_APDU_LEN)];
-        crate::trace::ccid(1, message_type, slot, seq, [status, error, specific], data);
+        crate::diag::trace::ccid(1, message_type, slot, seq, [status, error, specific], data);
         msg[0] = message_type;
         msg[1..5].copy_from_slice(&(data.len() as u32).to_le_bytes());
         msg[5..10].copy_from_slice(&[slot, seq, status, error, specific]);

@@ -13,6 +13,22 @@ cargo rev2     # JLCPCB v8:          SPI1 PB3/PB4/PB5, NSS PB6, RST PB7, IRQ PA1
 
 These are aliases for `cargo build --release --features board-revN`. Building with no board feature, or with both, is a compile error. Pin maps live in `src/board.rs`.
 
+## Source layout
+
+One crate, one level of folders. Each folder's `mod.rs` opens with what it owns.
+
+| Path | Owns |
+|:--|:--|
+| `main.rs`, `board.rs` | clocks, task spawning, the stable-minute timer; pin maps per board revision |
+| `system/` | `boot` (ROM DFU entry, reboot), `crash` (panic/HardFault record, restart and DFU policy) |
+| `st25r300/` | the chip driver: `mod` (SPI, IRQs, commands), `regs`, `init` (bring-up and RFAL tables), `rf` (field, NFC-A, transceive, anticollision), `measure` (diag ADC, I/Q, regulators) |
+| `reader/` | owns the chip (`NFC` mutex, `nfc_task`) and the card poll loop; `isodep` (ISO 14443-4), `pcsc` (ATR, APDUs, CLA FF pseudo-APDUs) |
+| `usb/` | the composite device and descriptors; `ccid` + `ccid_class` (smartcard reader), `dfu_rt` (DFU runtime detach) |
+| `console/` | the CDC line editor and board commands; `commands` (everything that drives the chip by hand) |
+| `diag/` | interface 4 commands and pipe; `trace` (event types, categories), `fault` (injection), `antenna` (I/Q and supply monitor) |
+
+Everything reaches the chip through the `reader::NFC` mutex. The driver itself only calls out to `board` and the `diag` trace and fault hooks.
+
 Crate versions are pinned on purpose, as a set that resolves together: embassy-stm32 0.6.0, embassy-usb 0.6.0 and embassy-sync 0.8.0.
 - embassy-usb 0.7 / embassy-sync 0.9 depend on a newer USB driver than embassy-stm32 0.6 does, so mixing them won't build.
 - Don't copy examples from embassy `main`. Its APIs have moved past this release set.
@@ -89,10 +105,10 @@ The CDC ACM port is 115200 or anything else; the baud rate is ignored except for
 
 ## CCID smartcard reader
 
-Interface 2 is a USB CCID reader. Windows binds its inbox `usbccid` driver (no INF), and the reader shows up in PC/SC as "Sierpinski Systems NFC Input Module CCID 0" (manufacturer string + CCID interface string). The CCID class in `src/ccid_class.rs` is ported from embassy-usb 0.7 because the published embassy-stm32 0.6 still implements embassy-usb-driver 0.2. Delete it and switch to `embassy_usb::class::ccid` once embassy-stm32 moves on.
+Interface 2 is a USB CCID reader. Windows binds its inbox `usbccid` driver (no INF), and the reader shows up in PC/SC as "Sierpinski Systems NFC Input Module CCID 0" (manufacturer string + CCID interface string). The CCID class in `src/usb/ccid_class.rs` is ported from embassy-usb 0.7 because the published embassy-stm32 0.6 still implements embassy-usb-driver 0.2. Delete it and switch to `embassy_usb::class::ccid` once embassy-stm32 moves on.
 
 - **Exchange level is short APDU** (dwFeatures 0x000204BA, max message 271 bytes), modelled on the uTrust 3720 and OMNIKEY 5022 descriptors.
-- **The poller** (`src/reader.rs`) runs every 250 ms. With no card, the field is on for about 7 ms per round. An ISO-DEP card is checked with R(NAK) (it answers R(ACK)); a storage card is checked with HLTA + WUPA + re-select. Two misses in a row count as removal.
+- **The poller** (`src/reader/mod.rs`) runs every 250 ms. With no card, the field is on for about 7 ms per round. An ISO-DEP card is checked with R(NAK) (it answers R(ACK)); a storage card is checked with HLTA + WUPA + re-select. Two misses in a row count as removal.
 - **ATR per PC/SC Part 3:** `3B 8n 80 01 <ATS historical bytes> TCK` for ISO-DEP cards, and `3B 8F 80 01 80 4F 0C A0 00 00 03 06 03 NN NN 00 00 00 00 TCK` for storage cards (NN NN from SAK: 0001 Classic 1K, 0002 4K, 0026 Mini, 0003 Ultralight/NTAG).
 - **Pseudo-APDUs handled by the reader:** `FF CA 00 00` (UID), `FF CA 01 00` (ATS historical bytes), `FF B0 00 <page> <Le>` (Type 2 READ, storage cards only). No UPDATE BINARY yet.
 - **IccPowerOn after commands field-cycles the card**, so a host reset really resets it.
@@ -128,20 +144,22 @@ Verified on rev0 under Windows: every interface binds its driver with its own na
 
 ## Diagnostics protocol (interface 4, v0)
 
-Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are queued in an 8 KB pipe; a full pipe drops events and reports the count (0xAE) instead of blocking the reader. Host tool: `python tools/diag.py info | ping [n] | bench [ms] | trace [mask] [secs]`.
+Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are queued in an 8 KB pipe; a full pipe drops events and reports the count (0xAE) instead of blocking the reader. Host tool: `python tools/diag.py info | ping [n] | bench [ms] | trace [mask] [secs] | record | fault ... | antenna [ms] [secs] [hold] [fine]`.
 
 | Type | Direction | Payload |
 |:--|:--|:--|
 | 0x01 PING / 0x81 PONG | host / reply | echoed bytes |
 | 0x02 GET_INFO / 0x82 INFO | host / reply | protocol, trace mask u32, uptime us u64, version NUL board |
-| 0x03 SET_TRACE / 0x83 | host / reply | mask u32: 1 RF frames, 2 field, 4 card in/out, 8 CCID |
+| 0x03 SET_TRACE / 0x83 | host / reply | mask u32: 1 RF frames, 2 field, 4 card in/out, 8 CCID, 16 faults, 32 antenna |
 | 0x04 STREAM_TEST / 0xAF, 0x84 | host / reply | ms u16; then 60-byte frames, then frames u32 + elapsed us u32 |
 | 0x05 SET_FAULT / 0x85 | host / reply | drop_rx, bad_crc, flip_tx (odds per 256, 255 = always), delay us u16, injections u16 (0 off, 0xFFFF forever); empty reads back |
+| 0x06 SET_MONITOR / 0x86 | host / reply | period ms u16 (0 off), flags (1 hold the field on, 2 fine I/Q), afe_gain_td (0xFF leave); reply period, flags |
 | 0x8F ERROR | reply | command type, code (1 unknown, 2 bad length) |
 | 0xA0 PCD_TX | event | t us u32, bits u16, flags (1 parity, 2 CRC), bytes before the chip adds CRC |
 | 0xA1 PICC_RX | event | t, code (0 ok, 1 timeout, 2 no response, 3 collision, 4 RX error, 5 overflow, 6 external field), detail, bytes incl. CRC |
 | 0xA2 FIELD / 0xA3 CARD | event | t, on; t, present, SAK, UID |
 | 0xA5 FAULT | event | t, kind (1 bit flipped: byte, bit; 2 CRC inverted; 3 TX delayed; 4 reply dropped) |
+| 0xA6 ANTENNA | event | t, flags (1 field on, 2 I/Q ok, 4 rails ok, 8 fine), I i16, Q i16, regc, I_VDD_DR 0.1 mA u16, VDD_DR mV u16, VDD_TX mV u16, afe_gain_td |
 | 0xA4 CCID | event | t, dir (0 host to reader), type, slot, seq, 3 header bytes, length u16, first 64 data bytes |
 
 Measured on rev0 (Windows, WinUSB): ping median 0.17 ms; `bench` 658 kB/s with 30,696 of 30,696 frames in order. A full RATS / GET DATA / DESELECT session traced by the reader matched the scope's decode of the air byte for byte.
@@ -163,6 +181,8 @@ A single-file WebUSB page in the Sierpinski Systems house style. It shows the re
 - **Sync:** after connecting, the page pings with a random 8-byte nonce and drops everything before the matching PONG, so a stream left mid-frame by an earlier program can't misalign it.
 - **Verified:** a recorded PC/SC session replays and renders, and the card panel learns the UID, kind and ATS text from the anticollision. **Not yet verified:** connecting live over WebUSB, which needs a person to pick the device in Chrome's chooser.
 
+**Antenna monitor** (`diag.py antenna 20 10 hold fine`, or the web page's Antenna box) samples about 47 times a second while trace mask 32 is on. Fine mode runs Calibrate WU and reads its 9-bit result, which is steady to the last step; the quick Measure I/Q is 8-bit and flickers by one. Hold keeps auto-poll from dropping the field between cards. Sample recordings and what a card and a hand look like are in `analysis/antenna_recordings/`.
+
 ## Scope tools (`tools/scope/`)
 
 For a Rigol DHO802 on USB (WinUSB bound with Zadig, pyvisa + pyvisa-py) and a sense coil near the antenna:
@@ -183,14 +203,15 @@ The serial is the chip UID (`embassy_stm32::uid::uid_hex()`). An earlier build u
 
 ## Sources
 
-- **ST25R300:** DS14655 Rev 2, plus ST's RFAL for ST25R300/500 (github.com/stm32duino/ST25R500). The analog config tables in `src/st25r300.rs` were evaluated numerically from `rfal_rfst25r500_analogConfigTbl.h`.
+- **ST25R300:** DS14655 Rev 2, plus ST's RFAL for ST25R300/500 (github.com/stm32duino/ST25R500). The analog config tables in `src/st25r300/init.rs` and `rf.rs` were evaluated numerically from `rfal_rfst25r500_analogConfigTbl.h`.
   - RFAL's `PROTOCOL_rx_rate_*` macros and `NRT_GPT_CONF_gptc_etx` are wrong against the datasheet, so they're not used here.
 - **NRT is set more generously than RFAL's** (302 µs instead of about 165 µs). REQA/ATQA timing is fixed, so the margin costs nothing.
 - **The VID:PID is the pid.codes test pair 1209:0001.** Pick a real one before handing out more than the two hand-built boards.
 
 ## Next
 
-- Fault injection and behaviour switches over the diagnostics interface.
+- Low-power card wake-up: the ST25R300 wake-up timer with I/Q thresholds and auto-averaging, so the full field only comes on when something moves the coil. Thresholds from the recordings; check warm-up drift (cold start vs minutes of field-on) first.
+- Self-test at boot: every rail against its datasheet window, reported on the console and the diagnostics pipe.
 - An fwupd quirk tying 1209:0001 to the ROM's 0483:DF11, tested on Linux.
 - Diagnostics throughput (658 kB/s now; full-speed bulk allows about 1 MB/s) and trimming MSIS against HSI48 so timestamps are accurate.
 - ISO-DEP error recovery (R(NAK) retransmission) and RX FIFO refill, which would allow FSD 256.

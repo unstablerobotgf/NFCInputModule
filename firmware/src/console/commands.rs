@@ -1,17 +1,14 @@
-//! NFC task: brings up the ST25R300 and parks it in a mutex so the console can drive it.
+//! NFC console commands: drive the ST25R300 by hand (after `poll off`), ISO-DEP sessions and diagnostics.
 
 use core::fmt::Write as _;
-
-use defmt::{error, info};
 use embassy_sync::blocking_mutex::raw::ThreadModeRawMutex;
 use embassy_sync::mutex::Mutex;
 use heapless::String;
 
-use crate::board::NfcPins;
-use crate::isodep::{self, IsoDep};
-use crate::st25r300::{AGD_OK, Error, OSC_OK, St25r300, diag, irq, reg};
+use crate::reader::NFC;
+use crate::reader::isodep::{self, IsoDep};
+use crate::st25r300::{AGD_OK, Error, OSC_OK, diag, irq, reg};
 
-pub static NFC: Mutex<ThreadModeRawMutex, Option<St25r300>> = Mutex::new(None);
 /// Active ISO-DEP session; locked only while NFC is held, and cleared whenever the card state is reset.
 static DEP: Mutex<ThreadModeRawMutex, Option<IsoDep>> = Mutex::new(None);
 
@@ -33,25 +30,6 @@ pub const HELP: &str = "poll on|off      card auto-poll for CCID (on at boot); o
                         getversion       DESFire GetVersion (wrapped 90 60 00 00 00) in the open session\r\n\
                         deselect         S(DESELECT): ends the session, card goes to HALT\r\n";
 
-#[embassy_executor::task]
-pub async fn nfc_task(pins: NfcPins) -> ! {
-    let mut chip = St25r300::new(pins);
-    // After two crashes in a row, wait for a stable minute (main clears the streak) before touching
-    // the chip, so a fault in bring-up becomes a slow retry instead of a reboot loop.
-    if crate::crash::streak() >= 2 {
-        error!("crashed twice in a row; ST25R300 auto-init waits for a stable minute");
-        while crate::crash::streak() != 0 {
-            embassy_time::Timer::after_secs(1).await;
-        }
-    }
-    match chip.init().await {
-        Ok(i) => info!("ST25R300 up: id {=u8:#x} status1 {=u8:#x} regc {=u8:#x}", i.ic_id, i.status1, i.regc),
-        Err(e) => error!("ST25R300 init failed: {}", e),
-    }
-    *NFC.lock().await = Some(chip);
-    crate::reader::poll_loop().await
-}
-
 fn hex(s: &str) -> Option<u8> {
     u8::from_str_radix(s.trim_start_matches("0x"), 16).ok()
 }
@@ -69,6 +47,7 @@ fn err(out: &mut String<512>, e: Error) {
 }
 
 struct DebugErr(Error);
+
 impl core::fmt::Debug for DebugErr {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self.0 {
@@ -84,7 +63,7 @@ impl core::fmt::Debug for DebugErr {
     }
 }
 
-pub async fn console(cmd: &str, args: &[&str], out: &mut String<512>) {
+pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
     let mut guard = NFC.lock().await;
     let Some(chip) = guard.as_mut() else {
         let _ = out.push_str("NFC task not ready yet\r\n");
