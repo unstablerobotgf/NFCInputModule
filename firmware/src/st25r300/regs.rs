@@ -26,6 +26,13 @@ pub mod reg {
     pub const ANA_DISPLAY1: u8 = 0x48;
     pub const ANA_DISPLAY2: u8 = 0x49;
     pub const RX_ANA1: u8 = 0x09; // gain_boost b2 (on during WU, RFAL WAKEUP_ON)
+    pub const CE_TX_MOD1: u8 = 0x06; // cem_res 7:4 (modulated), ce_res 3:0 (unmodulated)
+    pub const RX_ANA4: u8 = 0x0C; // en_phase_deadzone b7, en_rect_cor b6
+    pub const CORR2: u8 = 0x0F;
+    pub const CE_CONFIG1: u8 = 0x1C;
+    pub const CE_CONFIG2: u8 = 0x1D; // nfc_id b0: 7-byte UID
+    pub const CE_STATUS1: u8 = 0x45; // ce_state 3:0
+    pub const EFD_THRESHOLD: u8 = 0x57;
     pub const WU_CONF1: u8 = 0x27; // wut 7:4
     pub const WU_CONF3: u8 = 0x29; // skip_recal b7, skip_cal b6, iq_aaref b3, td_mf b2, td_mt 1:0
     pub const WU_I_CONF: u8 = 0x2A; // i_iirqm b6, i_aaw 5:3, tdi_en 2:0
@@ -49,6 +56,7 @@ pub mod op {
     pub const RX_EN: u8 = 1 << 5;
     pub const VDDDR_EN: u8 = 1 << 4;
     pub const EN: u8 = 1 << 3; // oscillator + VDD_A/VDD_D (ready mode)
+    pub const CE_EN: u8 = 1 << 2;
     pub const WU_EN: u8 = 1 << 0; // wake-up mode, entered from power-down (en = 0)
 }
 
@@ -64,6 +72,7 @@ pub mod cmd {
     pub const SET_DEFAULT: u8 = 0x60;
     pub const STOP: u8 = 0x62;
     pub const CLEAR_FIFO: u8 = 0x64;
+    pub const UNMASK_RECEIVE_DATA: u8 = 0x72; // RFAL st25r500.h (the DS command table is misaligned here)
     pub const CLEAR_RX_GAIN: u8 = 0x66;
     pub const ADJUST_REGULATORS: u8 = 0x68;
     pub const TRANSMIT: u8 = 0x6A;
@@ -86,6 +95,10 @@ pub mod irq {
     pub const RXE_CEA: u32 = 1 << 9;
     pub const NRE: u32 = 1 << 14;
     pub const OSC: u32 = 1 << 16;
+    pub const NFCT: u32 = 1 << 8;
+    pub const CE_SC: u32 = 1 << 10;
+    pub const EON: u32 = 1 << 21;
+    pub const EOF: u32 = 1 << 22;
     pub const WUT: u32 = 1 << 17;
     pub const WUI: u32 = 1 << 18;
     pub const WUQ: u32 = 1 << 19;

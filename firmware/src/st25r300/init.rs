@@ -58,6 +58,7 @@ impl St25r300 {
 
         self.command(cmd::SET_DEFAULT).await;
         self.wu = false;
+        self.ce = false;
         let ic_id = self.read_reg(reg::IC_ID).await;
         if ic_id & 0xF8 != 0xB0 {
             return Err(Error::WrongId(ic_id));

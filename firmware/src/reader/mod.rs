@@ -3,6 +3,7 @@
 
 pub mod isodep;
 pub mod pcsc;
+pub mod emulate;
 pub mod wake;
 
 use core::sync::atomic::{AtomicBool, Ordering, Ordering::Relaxed};
@@ -128,7 +129,7 @@ pub async fn poll_loop() -> ! {
     loop {
         Timer::after_millis(if wake::ACTIVE.load(Relaxed) { 50 } else { 250 }).await;
         let mut card = CARD.lock().await;
-        if !POLLING.load(Ordering::Relaxed) {
+        if !POLLING.load(Ordering::Relaxed) || emulate::ENABLED.load(Relaxed) {
             if card.take().is_some() {
                 was_present = false;
                 SLOT_CHANGED.signal(false);

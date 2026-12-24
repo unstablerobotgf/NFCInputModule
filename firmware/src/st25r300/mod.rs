@@ -17,10 +17,12 @@ use crate::board::NfcPins;
 mod init;
 mod measure;
 mod regs;
+mod ce;
 mod rf;
 mod wakeup;
 
 pub use measure::DiagRaw;
+pub use ce::{state as ce_state, CeConfig};
 pub use wakeup::{WuConfig, WuReading};
 pub use regs::*;
 
@@ -55,11 +57,13 @@ pub struct St25r300 {
     pub seen: u32,
     /// In wake-up mode; anything that needs the oscillator calls `wu_stop` first.
     wu: bool,
+    /// In card emulation; `field_on` leaves it first.
+    ce: bool,
 }
 
 impl St25r300 {
     pub fn new(p: NfcPins) -> Self {
-        Self { spi: p.spi, nss: p.nss, rst: p.rst, irq_pin: p.irq, pending: 0, mask: irq::ALL, seen: 0, wu: false }
+        Self { spi: p.spi, nss: p.nss, rst: p.rst, irq_pin: p.irq, pending: 0, mask: irq::ALL, seen: 0, wu: false, ce: false }
     }
 
     async fn frame(&mut self, head: &[u8], tx: &[u8], rx: &mut [u8]) {

@@ -32,7 +32,9 @@ pub const HELP: &str = "poll on|off      card auto-poll for CCID (on at boot); o
                         wu [on|off]      low-power card detection between polls; no args = settings and live readings\r\n\
                         wu diff <n> [q]  window half-width in ADC LSBs (I, then Q; one value sets both)\r\n\
                         wu period <code> wake-up timer: 0 12.5 ms, 4 100 ms, 7 200 ms, 0xC 500 ms, 0xE 1 s\r\n\
-                        wu avg <code>    auto-average weight: 0 4, 3 32, 5 64, 7 128\r\n";
+                        wu avg <code>    auto-average weight: 0 4, 3 32, 5 64, 7 128\r\n\
+                        ce [on|off]      card emulation: answer another reader as an NDEF tag; no args = status\r\n\
+                        ce uid <8 hex>   4-byte UID to emulate\r\n";
 
 fn hex(s: &str) -> Option<u8> {
     u8::from_str_radix(s.trim_start_matches("0x"), 16).ok()
@@ -91,7 +93,7 @@ pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
         return;
     }
     // Only the register peeks may run while CCID owns the RF.
-    if crate::reader::POLLING.load(core::sync::atomic::Ordering::Relaxed) && !matches!(cmd, "status" | "rd" | "dump" | "wu") {
+    if crate::reader::POLLING.load(core::sync::atomic::Ordering::Relaxed) && !matches!(cmd, "status" | "rd" | "dump" | "wu" | "ce") {
         let _ = out.push_str("auto-poll is on (CCID owns the reader): run 'poll off' first\r\n");
         return;
     }
@@ -102,6 +104,7 @@ pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
     }
     match (cmd, args) {
         ("wu", _) => wu(chip, args, out).await,
+        ("ce", _) => ce(chip, args, out).await,
         ("init", _) => match chip.init().await {
             Ok(i) => {
                 let _ = write!(out, "IC_ID {:#04x} STATUS1 {:#04x} regc {:#04x}\r\n", i.ic_id, i.status1, i.regc);
@@ -544,4 +547,27 @@ async fn wu(chip: &mut crate::st25r300::St25r300, args: &[&str], out: &mut Strin
         let r = chip.wu_peek().await;
         let _ = write!(out, "I adc {} ref {}, Q adc {} ref {}, status {:#04x}\r\n", r.i_adc, r.i_ref, r.q_adc, r.q_ref, r.status);
     }
+}
+
+async fn ce(chip: &mut crate::st25r300::St25r300, args: &[&str], out: &mut String<512>) {
+    use crate::reader::emulate as em;
+    use core::sync::atomic::Ordering::Relaxed;
+    match args {
+        [] => {}
+        ["on"] => em::ENABLED.store(true, Relaxed),
+        ["off"] => em::ENABLED.store(false, Relaxed),
+        ["uid", h] if h.len() == 8 && u32::from_str_radix(h, 16).is_ok() => em::UID.store(u32::from_str_radix(h, 16).unwrap(), Relaxed),
+        _ => {
+            let _ = out.push_str("usage: ce [on|off] | ce uid <8 hex digits>\r\n");
+            return;
+        }
+    }
+    let on = em::ENABLED.load(Relaxed);
+    let _ = write!(out, "card emulation {}: UID {:08x}, {} sessions, {} APDUs", if on { "on" } else { "off" }, em::UID.load(Relaxed), em::SESSIONS.load(Relaxed), em::APDUS.load(Relaxed));
+    if chip.ce_active() {
+        let s = chip.ce_state().await;
+        let s1 = chip.read_reg(crate::st25r300::reg::STATUS1).await;
+        let _ = write!(out, "; state {} ({:#x}), external field {}, IRQs seen {:#08x}", crate::st25r300::ce_state::name(s), s, if s1 & 0x02 != 0 { "yes" } else { "no" }, chip.seen);
+    }
+    let _ = out.push_str("\r\n");
 }

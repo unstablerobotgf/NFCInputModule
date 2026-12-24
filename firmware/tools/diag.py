@@ -7,7 +7,8 @@ Frames both ways: [type u8][flags u8][len u16 LE][payload]. Needs pyusb plus a l
   diag.py info                 version, board, uptime, trace mask
   diag.py ping [n]             n round trips, reports latency
   diag.py bench [ms]           device streams 60-byte frames for ms; reports throughput and sequence gaps
-  diag.py trace [mask] [secs]  live event log (mask: 1 RF, 2 field, 4 card, 8 CCID, 16 faults, 32 antenna; default 31)
+  diag.py trace [mask] [secs]  live event log (mask: 1 RF, 2 field, 4 card, 8 CCID, 16 faults, 32 antenna, 64 wake-up,
+                               128 card emulation; default 31)
   diag.py fault [drop=N] [crc=N] [flip=N] [delay=US] [count=N]
                                arm faults; odds N per 256 or 'always'; count = injections (default 1, 'forever')
   diag.py fault off | fault    disarm, or show what's armed
@@ -24,7 +25,8 @@ import usb.core, usb.util
 VID, PID, IFACE = 0x1209, 0x0001, 4
 PING, GET_INFO, SET_TRACE, STREAM_TEST, SET_FAULT, SET_MONITOR, SET_WAKEUP = 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07
 PONG, INFO, TRACE_MASK, STREAM_DONE, FAULT_STATE, MONITOR_STATE, WAKEUP_STATE, ERROR = 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x8F
-PCD_TX, PICC_RX, FIELD, CARD, CCID, FAULT, ANTENNA, WAKE, DROPPED, STREAM = 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xAE, 0xAF
+PCD_TX, PICC_RX, FIELD, CARD, CCID, FAULT, ANTENNA, WAKE, CE, DROPPED, STREAM = 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8, 0xAE, 0xAF
+CE_STATES = {0: 'power off', 1: 'idle', 2: 'ready', 3: 'ready', 5: 'active', 6: 'card emu 4A', 9: 'sleep', 0xA: 'ready*', 0xB: 'ready*', 0xD: 'active*', 0xF: 'CE-F'}
 FAULT_KINDS = {1: 'flipped byte {a} bit {b}', 2: 'CRC inverted', 3: 'TX delayed', 4: 'reply dropped'}
 RX_CODES = {0: 'ok', 1: 'timeout', 2: 'no response', 3: 'collision', 4: 'RX error', 5: 'buffer too small', 6: 'external field', 7: 'chip'}
 CCID_NAMES = {0x62: 'IccPowerOn', 0x63: 'IccPowerOff', 0x65: 'GetSlotStatus', 0x6F: 'XfrBlock', 0x6C: 'GetParameters',
@@ -121,6 +123,13 @@ def fmt_event(k, p):
             return f'{t:12.3f} ms  WAKE asleep ' + ('(kept calibration)' if irqs & 1 else '(full calibration)')
         what = ' '.join(n for b, n in ((0x04, 'I'), (0x08, 'Q'), (0x80, 'meas'), (0x02, 'timer')) if irqs & b) or '?'
         return f'{t:12.3f} ms  WAKE {what:<7} I {ia:4} ref {ir:4} ({ia - ir:+4})  Q {qa:4} ref {qr:4} ({qa - qr:+4})  status {st:#04x}'
+    if k == CE:
+        d, v, data = p[4], p[5], p[6:].hex(' ')
+        if d == 0: return f'{t:12.3f} ms  CE  reader -> us  {data}'
+        if d == 1: return f'{t:12.3f} ms  CE  us -> reader  {data}'
+        if d == 2: return f'{t:12.3f} ms  CE  state {CE_STATES.get(v, hex(v))}'
+        if d == 3: return f'{t:12.3f} ms  CE  external field {"ON" if v else "OFF"}'
+        return f'{t:12.3f} ms  CE  ** error {v:#04x} {data}'
     if k == DROPPED:
         return f'{t:12.3f} ms  !! {struct.unpack_from("<I", p, 4)[0]} events dropped (pipe full)'
     return f'type {k:#04x}: {p.hex(" ")}'

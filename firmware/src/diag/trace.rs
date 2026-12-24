@@ -22,6 +22,7 @@ pub mod cat {
     pub const FAULT: u32 = 1 << 4;
     pub const ANTENNA: u32 = 1 << 5;
     pub const WAKE: u32 = 1 << 6;
+    pub const CE: u32 = 1 << 7;
 }
 
 /// Frame types. 0x0_ host commands, 0x8_ replies, 0xA_ events.
@@ -49,6 +50,7 @@ pub mod ty {
     pub const FAULT: u8 = 0xA5;
     pub const ANTENNA: u8 = 0xA6;
     pub const WAKE: u8 = 0xA7;
+    pub const CE: u8 = 0xA8;
     pub const DROPPED: u8 = 0xAE;
     pub const STREAM: u8 = 0xAF;
 }
@@ -161,5 +163,25 @@ pub mod wake_kind {
 pub fn wake(kind: u8, r: &WuReading) {
     if enabled(cat::WAKE) {
         push(ty::WAKE, &[&now_us().to_le_bytes(), &[kind, r.irqs, r.status, r.i_adc as u8, r.i_ref as u8, r.q_adc as u8, r.q_ref as u8]]);
+    }
+}
+
+pub mod ce_dir {
+    /// A frame from the other reader (CRC stripped).
+    pub const RX: u8 = 0;
+    /// Our response.
+    pub const TX: u8 = 1;
+    /// ce_state changed (value = new state).
+    pub const STATE: u8 = 2;
+    /// External field (value 1 on, 0 off).
+    pub const FIELD: u8 = 3;
+    /// RX error (value = STATUS_STATIC3) or a failed send.
+    pub const ERROR: u8 = 4;
+}
+
+/// `[t][dir][value][bytes]`: card emulation traffic and state, value = ce_state for RX/TX.
+pub fn ce(dir: u8, value: u8, data: &[u8]) {
+    if enabled(cat::CE) {
+        push(ty::CE, &[&now_us().to_le_bytes(), &[dir, value], data]);
     }
 }

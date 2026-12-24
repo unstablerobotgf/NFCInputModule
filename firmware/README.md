@@ -88,6 +88,7 @@ The CDC ACM port is 115200 or anything else; the baud rate is ignored except for
 |:--|:--|
 | `poll on` / `poll off` | Card auto-poll for CCID. Off drops the card and hands the RF to the commands below |
 | `wu [on\|off]`, `wu diff <n> [q]`, `wu period <code>`, `wu avg <code>` | Wake-up between polls (works with auto-poll on); no arguments = settings, counters and live readings |
+| `ce [on\|off]`, `ce uid <8 hex>` | Card emulation: answer another reader as an NDEF tag (auto-poll steps aside); no arguments = state, counters and IRQs seen |
 | `init` | Resets and brings up the ST25R300. Prints IC_ID (expect 0xB0 to 0xB7), STATUS1 and the regulator setting |
 | `status` | OPERATION, STATUS1 (osc_ok / agd_ok) and IC_ID |
 | `field on` / `field off` | Switches the RF field (with collision avoidance) and sets NFC-A 106 mode |
@@ -151,7 +152,7 @@ Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are que
 |:--|:--|:--|
 | 0x01 PING / 0x81 PONG | host / reply | echoed bytes |
 | 0x02 GET_INFO / 0x82 INFO | host / reply | protocol, trace mask u32, uptime us u64, version NUL board |
-| 0x03 SET_TRACE / 0x83 | host / reply | mask u32: 1 RF frames, 2 field, 4 card in/out, 8 CCID, 16 faults, 32 antenna, 64 wake-up |
+| 0x03 SET_TRACE / 0x83 | host / reply | mask u32: 1 RF frames, 2 field, 4 card in/out, 8 CCID, 16 faults, 32 antenna, 64 wake-up, 128 card emulation |
 | 0x04 STREAM_TEST / 0xAF, 0x84 | host / reply | ms u16; then 60-byte frames, then frames u32 + elapsed us u32 |
 | 0x05 SET_FAULT / 0x85 | host / reply | drop_rx, bad_crc, flip_tx (odds per 256, 255 = always), delay us u16, injections u16 (0 off, 0xFFFF forever); empty reads back |
 | 0x06 SET_MONITOR / 0x86 | host / reply | period ms u16 (0 off), flags (1 hold the field on, 2 fine I/Q), afe_gain_td (0xFF leave); reply period, flags |
@@ -163,6 +164,7 @@ Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are que
 | 0xA5 FAULT | event | t, kind (1 bit flipped: byte, bit; 2 CRC inverted; 3 TX delayed; 4 reply dropped) |
 | 0xA6 ANTENNA | event | t, flags (1 field on, 2 I/Q ok, 4 rails ok, 8 fine), I i16, Q i16, regc, I_VDD_DR 0.1 mA u16, VDD_DR mV u16, VDD_TX mV u16, afe_gain_td |
 | 0xA7 WAKE | event | t, kind (0 WU IRQ, 1 asleep, 2 first reference), IRQ3 WU bits (kind 1: 1 = kept calibration; kind 2: 1 = pinned), WU status, I adc i8, I ref i8, Q adc i8, Q ref i8 |
+| 0xA8 CE | event | t, dir (0 frame from the reader, 1 our reply, 2 state change, 3 external field, 4 error), value (ce_state, field on/off or STATUS_STATIC3), frame bytes without CRC |
 | 0xA4 CCID | event | t, dir (0 host to reader), type, slot, seq, 3 header bytes, length u16, first 64 data bytes |
 
 Measured on rev0 (Windows, WinUSB): ping median 0.17 ms; `bench` 658 kB/s with 30,696 of 30,696 frames in order. A full RATS / GET DATA / DESELECT session traced by the reader matched the scope's decode of the air byte for byte.
@@ -187,6 +189,16 @@ A single-file WebUSB page in the Sierpinski Systems house style. It shows the re
 **Antenna monitor** (`diag.py antenna 20 10 hold fine`, or the web page's Antenna box) samples about 47 times a second while trace mask 32 is on. Fine mode runs Calibrate WU and reads its 9-bit result, which is steady to the last step; the quick Measure I/Q is 8-bit and flickers by one. Hold keeps auto-poll from dropping the field between cards. Sample recordings and what a card and a hand look like are in `analysis/antenna_recordings/`.
 
 **Wake-up** (`wu on` on the console, or `diag.py wake on`; off by default) lets the chip sleep between polls. It wakes up every 100 ms, pulses the field and compares I/Q with an auto-averaged reference. Any movement past the window (default 7, about 8 is safe on rev0, where empty-coil noise is about 4) triggers one real poll. A palm moves I/Q as much as some cards do, so if nothing answers, the reader goes back to sleep with the current state as the reference, and it polls every 30 s regardless. The calibration is reused across restarts: calibrating while a hand moves can pin the reference at the ADC rail (about 87) and blind it. A reference within 12 of the rail polls every 2 s and recalibrates at the next restart. Keep `|ref| + diff` at 63 or less, or the chip recalibrates on every measurement (`norecal` for wide observation windows).
+
+## Card emulation (`ce on`)
+
+The module answers another reader as an ISO-DEP card (UID `08 4E 46 43`, SAK 0x20) holding one NFC Forum Type 4 NDEF text record. The ST25R300 does anticollision and RATS from CE memory (0x58) by itself; `reader/emulate.rs` handles I-blocks, R-blocks and the Type 4 APDUs. Load modulation switches the driver impedance (CE_TX_MOD1 0xF0: high-Z while modulated), with no extra parts.
+
+- With no field, CE waits in power-down (ce_en only). On every I_eon the host must confirm with en + rx_en, then Clear FIFO and Unmask Receive Data (0x72). Leaving rx_en on all the time left the receiver deaf (field IRQs fire, receive start never does).
+- A failed SELECT keeps the current selection: Windows probes other AIDs as soon as a card appears, so tests should connect with SCARD_SHARE_EXCLUSIVE.
+- The 4701 checks presence with R(NAK) of the other block number; the answer is R(ACK) (ISO 14443-4 rule 12).
+- Tested 5 of 5 against an Identiv uTrust 4701 F over PC/SC on rev0 (the reader-mode match; no AAT switching).
+- A phone reads it too: Type 4, ATQA 0x0004, SAK 0x20, NDEF 38 of 126 bytes, and the text. Apps may call it a MIFARE Plus, because a 4-byte-UID MIFARE Plus answers with the same ATQA and SAK.
 
 ## Scope tools (`tools/scope/`)
 
@@ -215,6 +227,7 @@ The serial is the chip UID (`embassy_stm32::uid::uid_hex()`). An earlier build u
 
 ## Next
 
+- Card emulation: a settable NDEF record (URL), the web page, and recording the reader's I/Q to CE memory.
 - Wake-up: measure idle current, decide whether to turn it on by default, test warm-up drift (cold start vs minutes of field-on), and add it to the web page.
 - Self-test at boot: every rail against its datasheet window, reported on the console and the diagnostics pipe.
 - An fwupd quirk tying 1209:0001 to the ROM's 0483:DF11, tested on Linux.

@@ -55,6 +55,7 @@ async fn main(spawner: Spawner) {
     spawner.spawn(sleep_task(b.sleep_n).unwrap());
     spawner.spawn(reader::nfc_task(b.nfc).unwrap());
     spawner.spawn(diag::antenna::monitor_task().unwrap());
+    spawner.spawn(reader::emulate::ce_task().unwrap());
 
     Timer::after_secs(60).await;
     system::crash::clear_streak(); // a stable minute: the next crash restarts the app again
