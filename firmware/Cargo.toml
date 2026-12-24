@@ -1,0 +1,36 @@
+[package]
+name = "nfc-input-module"
+version = "0.2.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "nfc-input-module"
+test = false
+bench = false
+
+[dependencies]
+embassy-stm32 = { version = "0.6.0", features = ["stm32u575ci", "defmt", "time-driver-any", "exti", "memory-x", "unstable-pac"] }
+embassy-executor = { version = "0.10.0", features = ["platform-cortex-m", "executor-thread", "defmt"] }
+embassy-time = { version = "0.5.2", features = ["defmt", "defmt-timestamp-uptime"] }
+embassy-sync = { version = "0.8.0", features = ["defmt"] }
+embassy-futures = "0.1.2"
+# no "defmt": its asserts then panic with real text, which the crash recorder keeps (no probe attached)
+embassy-usb = { version = "0.6.0", default-features = false }
+defmt = "1.2.0"
+defmt-rtt = "1.3.1"
+cortex-m = { version = "0.7.10", features = ["inline-asm", "critical-section-single-core"] }
+# set-vtor/set-sp: survive a ROM DFU "go" jump, which leaves VTOR pointing at system memory.
+cortex-m-rt = { version = "0.7.7", features = ["set-vtor", "set-sp"] }
+static_cell = "2.1.1"
+heapless = "0.9.4"
+
+[profile.release]
+debug = 2
+lto = "fat"
+opt-level = "s"
+codegen-units = 1
+
+[features]
+board-rev0 = []
+board-rev2 = []

@@ -1,0 +1,16 @@
+[target."thumbv8m.main-none-eabihf"]
+runner = "probe-rs run --chip STM32U575CIUx"
+rustflags = ["-C", "link-arg=-Tlink.x", "-C", "link-arg=-Tdefmt.x", "-C", "link-arg=--nmagic"]
+
+[build]
+target = "thumbv8m.main-none-eabihf"
+
+[env]
+DEFMT_LOG = "info"
+# CDC (2) + CCID + DFU runtime + diagnostics = 5 interfaces; handlers: CDC, CCID, DFU, diag strings
+EMBASSY_USB_MAX_INTERFACE_COUNT = "5"
+EMBASSY_USB_MAX_HANDLER_COUNT = "6"
+
+[alias]
+rev0 = "build --release --features board-rev0"
+rev2 = "build --release --features board-rev2"

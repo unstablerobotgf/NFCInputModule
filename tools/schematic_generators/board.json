@@ -1,0 +1,1489 @@
+{
+ "H4": {
+  "value": "MountingHole",
+  "fp": "MountingHole:MountingHole_2.1mm",
+  "path": "cd315cf5-1f85-421c-afeb-e50ca6f318f8",
+  "datasheet": "",
+  "desc": "",
+  "pads": {},
+  "extra": {
+   "ki_fp_filters": "MountingHole*"
+  }
+ },
+ "TP4": {
+  "value": "3.3V",
+  "fp": "TestPoint:TestPoint_Pad_D1.5mm",
+  "path": "2fa83cc3-4a66-45c2-a7a2-105fcda14cc7",
+  "datasheet": "",
+  "desc": "test point",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Pin* Test*"
+  }
+ },
+ "H3": {
+  "value": "MountingHole",
+  "fp": "MountingHole:MountingHole_2.1mm",
+  "path": "330bcba4-4c8c-49bd-aff7-49c6c80b3248",
+  "datasheet": "",
+  "desc": "",
+  "pads": {},
+  "extra": {
+   "ki_fp_filters": "MountingHole*"
+  }
+ },
+ "AE1": {
+  "value": "NFC ANT",
+  "fp": "NFCAntenna:Antenna_50000000x30000000mm",
+  "path": "f9129213-bd7b-4994-9693-d076756d0ab9",
+  "datasheet": "",
+  "desc": "Loop antenna",
+  "pads": {
+   "1": {
+    "net": "Net-(AE1-Pad1)",
+    "type": "input"
+   },
+   "2": {
+    "net": "Net-(AE1-Pad2)",
+    "type": "input"
+   }
+  },
+  "extra": {}
+ },
+ "TP1": {
+  "value": "SWDIO",
+  "fp": "TestPoint:TestPoint_Pad_D1.5mm",
+  "path": "cb159397-1d33-4d57-94d6-2ac0fefc7af9",
+  "datasheet": "",
+  "desc": "test point",
+  "pads": {
+   "1": {
+    "net": "Net-(U2-PA13)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Pin* Test*"
+  }
+ },
+ "TP2": {
+  "value": "SWCLK",
+  "fp": "TestPoint:TestPoint_Pad_D1.5mm",
+  "path": "5a1de71f-d359-4897-9cbd-2e9294d298b3",
+  "datasheet": "",
+  "desc": "test point",
+  "pads": {
+   "1": {
+    "net": "Net-(U2-PA14)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Pin* Test*"
+  }
+ },
+ "TP3": {
+  "value": "3.3V",
+  "fp": "TestPoint:TestPoint_Pad_D1.5mm",
+  "path": "28777201-98fb-4097-b7a1-ee7818ae01bf",
+  "datasheet": "",
+  "desc": "test point",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Pin* Test*"
+  }
+ },
+ "JP1": {
+  "value": "NRST",
+  "fp": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+  "path": "89d54896-7e41-4460-a6c1-d5e47642ee91",
+  "datasheet": "",
+  "desc": "Jumper, 2-pole, open",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "/NRST",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Jumper* TestPoint*2Pads* TestPoint*Bridge*"
+  }
+ },
+ "G***": {
+  "value": "LOGO",
+  "fp": "image_transparent",
+  "path": null,
+  "datasheet": "",
+  "desc": "",
+  "pads": {},
+  "extra": {}
+ },
+ "JP2": {
+  "value": "BOOT0",
+  "fp": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+  "path": "2552781d-0837-4cb0-b573-db7ed3433e8e",
+  "datasheet": "",
+  "desc": "Jumper, 2-pole, open",
+  "pads": {
+   "1": {
+    "net": "/BOOT0",
+    "type": "passive"
+   },
+   "2": {
+    "net": "+3V3",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Jumper* TestPoint*2Pads* TestPoint*Bridge*"
+  }
+ },
+ "C25": {
+  "value": "100nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "d4e1cf38-d6df-4b91-9e7b-0aae834b3392",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "U1": {
+  "value": "ST25R300",
+  "fp": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.6x3.6mm",
+  "path": "4cde1786-5602-4993-acd4-95fb83908222",
+  "datasheet": "https://www.st.com/resource/en/datasheet/st25r300.pdf",
+  "desc": "NFC reader for payment, consumer and industrial applications",
+  "pads": {
+   "1": {
+    "net": "/NFC_IRQ",
+    "type": "output"
+   },
+   "2": {
+    "net": "/SPI1_MISO",
+    "type": "output"
+   },
+   "3": {
+    "net": "+3V3",
+    "type": "power_in"
+   },
+   "4": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "5": {
+    "net": "/VDD_D",
+    "type": "power_in"
+   },
+   "6": {
+    "net": "unconnected-(U1-GPIO1-Pad6)",
+    "type": "output+no_connect"
+   },
+   "7": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "8": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "9": {
+    "net": "unconnected-(U1-GPIO2-Pad9)",
+    "type": "output+no_connect"
+   },
+   "10": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "11": {
+    "net": "unconnected-(U1-TAD1-Pad11)",
+    "type": "output+no_connect"
+   },
+   "12": {
+    "net": "unconnected-(U1-TAD2-Pad12)",
+    "type": "output+no_connect"
+   },
+   "13": {
+    "net": "+5V",
+    "type": "power_in"
+   },
+   "14": {
+    "net": "Net-(U1-RFO1)",
+    "type": "output"
+   },
+   "15": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "16": {
+    "net": "Net-(U1-RFO2)",
+    "type": "output"
+   },
+   "17": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "18": {
+    "net": "/VDD_DR",
+    "type": "passive"
+   },
+   "19": {
+    "net": "/VDD_TX",
+    "type": "power_in"
+   },
+   "20": {
+    "net": "/VDD_A",
+    "type": "power_in"
+   },
+   "21": {
+    "net": "Net-(U1-RFI1)",
+    "type": "input"
+   },
+   "22": {
+    "net": "Net-(U1-RFI2)",
+    "type": "input"
+   },
+   "23": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "24": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "25": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "26": {
+    "net": "Net-(U1-XTI)",
+    "type": "input"
+   },
+   "27": {
+    "net": "Net-(U1-XTO)",
+    "type": "output"
+   },
+   "28": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "29": {
+    "net": "/NFC_RST",
+    "type": "input"
+   },
+   "30": {
+    "net": "/SPI1_NSS",
+    "type": "input"
+   },
+   "31": {
+    "net": "/SPI1_MOSI",
+    "type": "input"
+   },
+   "32": {
+    "net": "/SPI1_SCK",
+    "type": "input"
+   },
+   "33": {
+    "net": "GND",
+    "type": "power_in"
+   }
+  },
+  "extra": {}
+ },
+ "C19": {
+  "value": "2.2uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "014c7432-8a2e-463b-88c5-8dca9d126b22",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/VDD_TX",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "L2": {
+  "value": "270nH",
+  "fp": "Inductor_SMD:L_0402_1005Metric",
+  "path": "27d57e7e-5376-4fee-9847-d2d83e647b03",
+  "datasheet": "",
+  "desc": "Inductor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(C4-Pad2)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(U1-RFO1)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Choke_* *Coil* Inductor_* L_*"
+  }
+ },
+ "C17": {
+  "value": "47nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "efda552d-b8a4-4fd5-9c8e-65a5d7f5218c",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/VDD_DR",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "H1": {
+  "value": "24929",
+  "fp": "InputModule:MountingHole_3.7mm_Pad_24929",
+  "path": "aafcfa64-9217-4e7d-bd3e-24d843465741",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "",
+    "type": ""
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "MountingHole*"
+  }
+ },
+ "C4": {
+  "value": "680pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "1594d660-3a79-4be1-89de-d85cf5eac1dd",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C4-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C13": {
+  "value": "10nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "5f98b021-db45-4f8f-b223-501f2cf79846",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/VDD_D",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C23": {
+  "value": "1uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "d3fd6453-786b-48d9-bc67-3369f8c611fb",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "U2": {
+  "value": "STM32U575CIUx",
+  "fp": "Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm",
+  "path": "ca515bf4-390a-4812-a1c0-79b136d81bfe",
+  "datasheet": "https://www.st.com/resource/en/datasheet/stm32u575ci.pdf",
+  "desc": "STMicroelectronics Arm Cortex-M33 MCU, 2048KB flash, 786KB RAM, 160 MHz, 1.71-3.6V, 37 GPIO, UFQFPN48",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "power_in"
+   },
+   "2": {
+    "net": "unconnected-(U2-PC13-Pad2)",
+    "type": "bidirectional"
+   },
+   "3": {
+    "net": "unconnected-(U2-PC14-Pad3)",
+    "type": "bidirectional"
+   },
+   "4": {
+    "net": "unconnected-(U2-PC15-Pad4)",
+    "type": "bidirectional"
+   },
+   "5": {
+    "net": "unconnected-(U2-PH0-Pad5)",
+    "type": "bidirectional"
+   },
+   "6": {
+    "net": "unconnected-(U2-PH1-Pad6)",
+    "type": "bidirectional"
+   },
+   "7": {
+    "net": "/NRST",
+    "type": "input"
+   },
+   "8": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "9": {
+    "net": "+3V3",
+    "type": "power_in"
+   },
+   "10": {
+    "net": "unconnected-(U2-PA0-Pad10)",
+    "type": "bidirectional"
+   },
+   "11": {
+    "net": "/SPI1_SCK",
+    "type": "bidirectional"
+   },
+   "12": {
+    "net": "unconnected-(U2-PA2-Pad12)",
+    "type": "bidirectional"
+   },
+   "13": {
+    "net": "/NFC_IRQ",
+    "type": "bidirectional"
+   },
+   "14": {
+    "net": "unconnected-(U2-PA4-Pad14)",
+    "type": "bidirectional"
+   },
+   "15": {
+    "net": "unconnected-(U2-PA5-Pad15)",
+    "type": "bidirectional"
+   },
+   "16": {
+    "net": "/SPI1_MISO",
+    "type": "bidirectional"
+   },
+   "17": {
+    "net": "/SPI1_MOSI",
+    "type": "bidirectional"
+   },
+   "18": {
+    "net": "/SPI1_NSS",
+    "type": "bidirectional"
+   },
+   "19": {
+    "net": "/NFC_RST",
+    "type": "bidirectional"
+   },
+   "20": {
+    "net": "unconnected-(U2-PB2-Pad20)",
+    "type": "bidirectional"
+   },
+   "21": {
+    "net": "unconnected-(U2-PB10-Pad21)",
+    "type": "bidirectional"
+   },
+   "22": {
+    "net": "Net-(U2-VCAP)",
+    "type": "power_out"
+   },
+   "23": {
+    "net": "GND",
+    "type": "power_in"
+   },
+   "24": {
+    "net": "+3V3",
+    "type": "power_in"
+   },
+   "25": {
+    "net": "unconnected-(U2-PB12-Pad25)",
+    "type": "bidirectional"
+   },
+   "26": {
+    "net": "unconnected-(U2-PB13-Pad26)",
+    "type": "bidirectional"
+   },
+   "27": {
+    "net": "unconnected-(U2-PB14-Pad27)",
+    "type": "bidirectional"
+   },
+   "28": {
+    "net": "unconnected-(U2-PB15-Pad28)",
+    "type": "bidirectional"
+   },
+   "29": {
+    "net": "unconnected-(U2-PA8-Pad29)",
+    "type": "bidirectional"
+   },
+   "30": {
+    "net": "unconnected-(U2-PA9-Pad30)",
+    "type": "bidirectional"
+   },
+   "31": {
+    "net": "unconnected-(U2-PA10-Pad31)",
+    "type": "bidirectional"
+   },
+   "32": {
+    "net": "/USB_DN",
+    "type": "bidirectional"
+   },
+   "33": {
+    "net": "/USB_DP",
+    "type": "bidirectional"
+   },
+   "34": {
+    "net": "Net-(U2-PA13)",
+    "type": "bidirectional"
+   },
+   "35": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "36": {
+    "net": "+3V3",
+    "type": "power_in"
+   },
+   "37": {
+    "net": "Net-(U2-PA14)",
+    "type": "bidirectional"
+   },
+   "38": {
+    "net": "unconnected-(U2-PA15-Pad38)",
+    "type": "bidirectional"
+   },
+   "39": {
+    "net": "unconnected-(U2-PB3-Pad39)",
+    "type": "bidirectional"
+   },
+   "40": {
+    "net": "unconnected-(U2-PB4-Pad40)",
+    "type": "bidirectional"
+   },
+   "41": {
+    "net": "/~{SLEEP}",
+    "type": "bidirectional"
+   },
+   "42": {
+    "net": "unconnected-(U2-PB6-Pad42)",
+    "type": "bidirectional"
+   },
+   "43": {
+    "net": "unconnected-(U2-PB7-Pad43)",
+    "type": "bidirectional"
+   },
+   "44": {
+    "net": "/BOOT0",
+    "type": "bidirectional"
+   },
+   "45": {
+    "net": "unconnected-(U2-PB8-Pad45)",
+    "type": "bidirectional"
+   },
+   "46": {
+    "net": "unconnected-(U2-PB9-Pad46)",
+    "type": "bidirectional"
+   },
+   "47": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "48": {
+    "net": "+3V3",
+    "type": "power_in"
+   },
+   "49": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "QFN*1EP*7x7mm*P0.5mm*"
+  }
+ },
+ "C22": {
+  "value": "1uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "af400602-2ea9-4be6-9543-4e6dd6407cb9",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+5V",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "R2": {
+  "value": "3.83R",
+  "fp": "Resistor_SMD:R_0402_1005Metric",
+  "path": "70533bb0-bac3-43bc-8c17-e9145d26069f",
+  "datasheet": "",
+  "desc": "Resistor, small US symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(C5-Pad2)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(AE1-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "R_*"
+  }
+ },
+ "D5": {
+  "value": "D_TVS",
+  "fp": "Diode_SMD:D_0402_1005Metric",
+  "path": "c19f6ac2-00a0-4ff1-ae00-7d97eb3f7141",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "/~{SLEEP}",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+  }
+ },
+ "R1": {
+  "value": "180k",
+  "fp": "Resistor_SMD:R_0402_1005Metric",
+  "path": "713ce2e4-47b1-4785-b160-4be41b46e811",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "/BOARD_ID",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "R_*"
+  }
+ },
+ "C1": {
+  "value": "10uF",
+  "fp": "Capacitor_SMD:C_0603_1608Metric",
+  "path": "5ecc0447-56be-4f3b-951b-2a17673662e7",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "+5V",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "D1": {
+  "value": "D_TVS",
+  "fp": "Diode_SMD:D_0402_1005Metric",
+  "path": "c0cc991f-a774-435f-a1d8-2e02bc382024",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "+3V3",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+  }
+ },
+ "C10": {
+  "value": "150pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "162e3bc0-d970-4c5c-9bde-dcd0d73b9d47",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(U1-RFI2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C12": {
+  "value": "10pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "dc8600e3-b926-436c-b97a-62e363e1cc07",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(U1-RFI1)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C12-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "L1": {
+  "value": "270nH",
+  "fp": "Inductor_SMD:L_0402_1005Metric",
+  "path": "745e094b-5229-4a96-a20c-fdf1b0293cf8",
+  "datasheet": "",
+  "desc": "Inductor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(U1-RFO2)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C3-Pad1)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Choke_* *Coil* Inductor_* L_*"
+  }
+ },
+ "C30": {
+  "value": "100nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "90c34a93-d44f-48d2-bbb6-760f3f75d60a",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/NRST",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C7": {
+  "value": "63pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "7ff693d3-1aaa-470c-960e-38357baf3201",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(C5-Pad2)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C8": {
+  "value": "63pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "f8a91d47-a7ee-4752-88d0-843028fd1f8c",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C12-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C27": {
+  "value": "100nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "53e6734c-daea-4790-8266-517143743bd6",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C11": {
+  "value": "150pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "7444a7da-2cd5-4cdf-8e23-dc2c52d29a0d",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(U1-RFI1)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C9": {
+  "value": "10pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "44ec0e03-3e20-4170-ba2e-d4555a0bbae4",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(U1-RFI2)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C5-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "J1": {
+  "value": "Conn_02x04_Odd_Even",
+  "fp": "InputModule:PogoPads_2x4_P2.0mm",
+  "path": "0efeb74b-6636-400e-93c6-eef2e86d0826",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "+5V",
+    "type": "passive"
+   },
+   "3": {
+    "net": "/USB_DN",
+    "type": "passive"
+   },
+   "4": {
+    "net": "/BOARD_ID",
+    "type": "passive"
+   },
+   "5": {
+    "net": "/USB_DP",
+    "type": "passive"
+   },
+   "6": {
+    "net": "/~{SLEEP}",
+    "type": "passive"
+   },
+   "7": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "8": {
+    "net": "+3V3",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Connector*:*_2x??_*"
+  }
+ },
+ "R3": {
+  "value": "3.83R",
+  "fp": "Resistor_SMD:R_0402_1005Metric",
+  "path": "4a2459ad-4ac4-4a06-b226-33527f32f900",
+  "datasheet": "",
+  "desc": "Resistor, small US symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(AE1-Pad1)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C12-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "R_*"
+  }
+ },
+ "C26": {
+  "value": "100nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "b539d9c0-8d73-4948-b8dc-09a2ac892eea",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "FB1": {
+  "value": "FB",
+  "fp": "Inductor_SMD:L_0402_1005Metric",
+  "path": "6f5c5f0e-e47a-4504-b597-de744704c676",
+  "datasheet": "",
+  "desc": "Ferrite bead, small symbol",
+  "pads": {
+   "1": {
+    "net": "+5V",
+    "type": "passive"
+   },
+   "2": {
+    "net": "/VDD_TX",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Inductor_* L_* *Ferrite*"
+  }
+ },
+ "C20": {
+  "value": "10nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "b2146cf8-2303-4ced-8ddd-43fac2c5525f",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+5V",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C2": {
+  "value": "10uF",
+  "fp": "Capacitor_SMD:C_0603_1608Metric",
+  "path": "d36a923d-30ea-43da-a398-9590bbb687a1",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "Y1": {
+  "value": "CX2016SA27120D0FLJG1",
+  "fp": "Crystal:Crystal_SMD_SeikoEpson_FA128-4Pin_2.0x1.6mm",
+  "path": "cff91baa-982a-41ea-8416-1c071c17b87c",
+  "datasheet": "",
+  "desc": "Four pin crystal, GND on pins 2 and 4, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(U1-XTI)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "3": {
+    "net": "Net-(U1-XTO)",
+    "type": "passive"
+   },
+   "4": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "Crystal*"
+  }
+ },
+ "H2": {
+  "value": "24929",
+  "fp": "InputModule:MountingHole_3.7mm_Pad_24929",
+  "path": "edf63103-5ffc-426f-aaf2-ec1fd50a83d3",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "",
+    "type": ""
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "MountingHole*"
+  }
+ },
+ "C32": {
+  "value": "12pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "f21a7082-ec61-4b52-972c-916d05246f8a",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(U1-XTI)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C16": {
+  "value": "2.2uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "14402bec-02ae-44ae-b715-85a590639121",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/VDD_A",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C14": {
+  "value": "2.2uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "5e27ee4e-5ec3-4755-a957-4ce8dc877f6d",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/VDD_D",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C31": {
+  "value": "12pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "74c2c9fe-1aaa-4250-bf3e-0a9aedb3e060",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(U1-XTO)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C18": {
+  "value": "10nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "29828795-8513-48f0-9359-649181bf775c",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/VDD_TX",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "D4": {
+  "value": "D_TVS",
+  "fp": "Diode_SMD:D_0402_1005Metric",
+  "path": "94bc0951-2c9f-481e-85c2-4dac108c9f4a",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "/USB_DN",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+  }
+ },
+ "C21": {
+  "value": "2.2uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "659b07b1-c353-4112-a7d2-3a3b0750add3",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+5V",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C29": {
+  "value": "100nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "822528fb-cd4e-4ece-92d4-01de26e02133",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "D2": {
+  "value": "D_TVS",
+  "fp": "Diode_SMD:D_0402_1005Metric",
+  "path": "d952a690-edc6-427f-9996-425c26ab6b86",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "+5V",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+  }
+ },
+ "C28": {
+  "value": "1uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "ba62e3ba-ed23-46ad-88e5-aab3c47aaba9",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "+3V3",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C24": {
+  "value": "4.7uF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "731a9f00-cdc1-4615-82c4-e5b705a9d4aa",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(U2-VCAP)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C5": {
+  "value": "76pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "6c5cf7ab-914f-4340-9194-543a45ec182d",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(C3-Pad1)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C5-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C6": {
+  "value": "76pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "93952b62-2e5a-43fb-8b94-1f8302999fdd",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(C4-Pad2)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "Net-(C12-Pad2)",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "D3": {
+  "value": "D_TVS",
+  "fp": "Diode_SMD:D_0402_1005Metric",
+  "path": "27e06a27-975b-4996-bee2-0c9425ef3e10",
+  "datasheet": "",
+  "desc": "",
+  "pads": {
+   "1": {
+    "net": "GND",
+    "type": "passive"
+   },
+   "2": {
+    "net": "/USB_DP",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+  }
+ },
+ "C3": {
+  "value": "680pF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "211ca8e0-f55d-4bb9-86a2-864ce47348fc",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "Net-(C3-Pad1)",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "C15": {
+  "value": "10nF",
+  "fp": "Capacitor_SMD:C_0402_1005Metric",
+  "path": "102d0b22-8ef7-44c0-a4b5-c13e20d831da",
+  "datasheet": "",
+  "desc": "Unpolarized capacitor, small symbol",
+  "pads": {
+   "1": {
+    "net": "/VDD_A",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "C_*"
+  }
+ },
+ "R4": {
+  "value": "10K",
+  "fp": "Resistor_SMD:R_0402_1005Metric",
+  "path": "9438b55d-8b59-49ef-bcbe-ba7871ba6726",
+  "datasheet": "",
+  "desc": "Resistor, small US symbol",
+  "pads": {
+   "1": {
+    "net": "/BOOT0",
+    "type": "passive"
+   },
+   "2": {
+    "net": "GND",
+    "type": "passive"
+   }
+  },
+  "extra": {
+   "ki_fp_filters": "R_*"
+  }
+ }
+}

@@ -1,0 +1,89 @@
+//! Crash recorder: a panic or HardFault writes its text to fixed RAM, then reboots into ROM DFU.
+//! The ROM only uses 0x2000_0000..0x2000_3FFF, so the record survives for a DFU read or the console.
+
+use core::fmt::Write;
+use core::ptr::{addr_of_mut, read_volatile, write_volatile};
+
+/// SRAM3: above .bss, far below the stack top (0x200C_0000). Nothing else uses it.
+pub const ADDR: u32 = 0x2008_0000;
+const MAGIC: u32 = 0xDEAD_C0DE;
+const CAP: usize = 248;
+
+#[repr(C)]
+struct Record {
+    magic: u32,
+    len: u32,
+    text: [u8; CAP],
+}
+
+fn rec() -> *mut Record {
+    ADDR as *mut Record
+}
+
+struct Recorder(usize);
+
+impl Write for Recorder {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        for &b in s.as_bytes() {
+            if self.0 < CAP {
+                unsafe { write_volatile(addr_of_mut!((*rec()).text).cast::<u8>().add(self.0), b) };
+                self.0 += 1;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn finish(len: usize) -> ! {
+    unsafe {
+        write_volatile(addr_of_mut!((*rec()).len), len as u32);
+        write_volatile(addr_of_mut!((*rec()).magic), MAGIC);
+    }
+    cortex_m::asm::dsb();
+    crate::boot::reboot_to_bootloader()
+}
+
+/// True if the previous run crashed and nobody has read the record yet.
+pub fn pending() -> bool {
+    unsafe { read_volatile(addr_of_mut!((*rec()).magic)) == MAGIC && read_volatile(addr_of_mut!((*rec()).len)) as usize <= CAP }
+}
+
+/// Append the record to `out` and clear it.
+pub fn report(out: &mut impl Write) {
+    if !pending() {
+        return;
+    }
+    let len = unsafe { read_volatile(addr_of_mut!((*rec()).len)) } as usize;
+    let _ = out.write_str("previous run crashed: ");
+    for i in 0..len {
+        let b = unsafe { read_volatile(addr_of_mut!((*rec()).text).cast::<u8>().add(i)) };
+        let _ = out.write_char(if b == b'\n' || b.is_ascii_graphic() || b == b' ' { b as char } else { '?' });
+    }
+    let _ = out.write_str("\r\n");
+    unsafe { write_volatile(addr_of_mut!((*rec()).magic), 0) };
+}
+
+#[panic_handler]
+fn panic(info: &core::panic::PanicInfo) -> ! {
+    cortex_m::interrupt::disable();
+    let mut w = Recorder(0);
+    let _ = write!(w, "panic: {info}");
+    finish(w.0)
+}
+
+#[cortex_m_rt::exception]
+unsafe fn HardFault(ef: &cortex_m_rt::ExceptionFrame) -> ! {
+    let r = |a: u32| unsafe { read_volatile(a as *const u32) };
+    let mut w = Recorder(0);
+    let _ = write!(
+        w,
+        "hardfault: pc {:#010x} lr {:#010x} cfsr {:#010x} hfsr {:#010x} bfar {:#010x} mmfar {:#010x}",
+        ef.pc(),
+        ef.lr(),
+        r(0xE000_ED28),
+        r(0xE000_ED2C),
+        r(0xE000_ED38),
+        r(0xE000_ED34)
+    );
+    finish(w.0)
+}

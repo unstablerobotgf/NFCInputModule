@@ -1,0 +1,13 @@
+# KiCad local history (its own git repo), lock files, caches and restore backups
+.history/
+_restore_backup_*/
+*.lck
+~*.lck
+fp-info-cache
+*-backups/
+*.kicad_prl
+
+# Build output and Python caches
+firmware/target/
+__pycache__/
+*.pyc

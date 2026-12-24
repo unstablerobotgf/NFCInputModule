@@ -1,0 +1,34 @@
+Order Qty,Manufacturer,Manufacturer Part Number,Description,References,Per Board,Notes
+3,STMicroelectronics,ST25R300-AQET,NFC reader QFN-32 5x5,U1,1,DigiKey had only 42 on 2026-12-19
+3,STMicroelectronics,STM32U575CIU6,MCU UFQFPN48 LDO variant (VCAP pin 22),U2,1,
+5,NDK,CS01188-27.12M,Crystal 27.12 MHz 2016 CL 10 pF,Y1,1,Same crystal as ST X-NUCLEO-NFC12A1
+10,Murata,LQW15CNR27J1ZD,270 nH 5% 0402 420 mA,L1 L2,2,Ferrite core: Q at 13.56 MHz unverified
+10,Murata,BLM15PX121SZ1D,Ferrite bead 120R@100MHz 2 A 0402,FB1,1,
+10,TDK,AVR-M1005C080MTABB,Varistor ESD 5.5 V max 0402 chip,D1,1,+3V3 rail; true 0402 chip
+10,Panasonic,EZJ-P0V120JA,Varistor ESD 6.7 V max 0402 chip,D2,1,+5V rail; true 0402 chip
+10,Bourns,CG0402MLU-05G,ChipGuard ESD 5 V 0.5 pF 0402 chip,D3 D4 D5,3,USB data + ~SLEEP; true 0402 chip
+10,Vishay,CRCW06032R70FKEAHP,2.7R 1% 0.333 W pulse 0603,R2 R3,2,2.80R pulse parts not stocked; 2.7R is fine
+10,Yageo,RC0402FR-07180KL,180k 1% 0402,R1,1,BOARD_ID
+10,Yageo,RC0402FR-0710KL,10k 1% 0402,R4,1,
+10,Samsung,CL10A106MP8NQWC,10 uF 10 V X5R 0603,C1 C2,2,
+20,Samsung,CL05A225MP5NSNC,2.2 uF 10 V X5R 0402,C14 C16 C19 C21,4,
+10,Samsung,CL05A475MQ5NRNC,4.7 uF 6.3 V X5R 0402,C24,1,VCAP; DigiKey marks discontinued but stocked
+20,Samsung,CL05A105KA5NQNC,1 uF 25 V X5R 0402,C22 C23 C28 C33,4,
+20,Samsung,CL05B104KO5NNWC,100 nF 16 V X7R 0402,C25 C26 C27 C29 C30,5,
+10,Samsung,CL05B473KO5VPNC,47 nF 16 V X7R 0402,C17,1,
+20,Samsung,CL05B103KB5NNNC,10 nF 50 V X7R 0402,C13 C15 C18 C20 C34,5,
+20,Kyocera AVX,KGM05ACG1H221GH,220 pF 2% 50 V C0G 0402,C3 C4 C10 C11,4,Confirm 0402 case on cart
+10,Kyocera AVX,KGM05ACG1H120FH,12 pF 1% 50 V C0G 0402,C31 C32,2,Crystal load; confirm 0402 case on cart
+10,Cal-Chip,GMC04CG430J100NT,43 pF 5% 100 V C0G 0402,C5 C6,2,Only stocked 43 pF 100 V 0402; no AVX/Murata in stock
+10,Murata,GRM1555C2A820GA01D,82 pF 2% 100 V C0G 0402,C7 C8,2,Fit 82 pF and trim up with C37/C38
+10,Murata,GRM1555C2A100GA01D,10 pF 2% 100 V C0G 0402,C9 C12 (+trim),2,
+10,Murata,GRM1555C2A101GA01D,100 pF 2% 100 V C0G 0402,C7 C8 spare,0,Tuning spare
+10,Murata,GRM1555C2A390JA01D,39 pF 5% 100 V C0G 0402,C5 C6 spare,0,Tuning spare (Cs low)
+10,Murata,GRM1555C2A470GA01D,47 pF 2% 100 V C0G 0402,C5 C6 spare,0,Tuning spare (Cs high)
+10,Murata,GRM1555C2A2R2BA01D,2.2 pF 0.1 pF 100 V C0G 0402,C37 C38 trim,0,Trim kit
+10,Murata,GRM1555C2A4R7CA01D,4.7 pF 0.25 pF 100 V C0G 0402,C37 C38 trim,0,Trim kit
+10,Murata,GRM1555C2A6R8BA01D,6.8 pF 0.1 pF 100 V C0G 0402,C37 C38 trim,0,Trim kit
+10,Murata,GRM1555C2A150GA01D,15 pF 2% 100 V C0G 0402,C37 C38 trim,0,Trim kit
+10,Kyocera AVX,04021A220JAT2A,22 pF 5% 100 V C0G 0402,C37 C38 trim,0,Trim kit
+6,Keystone,24929,M2.5 SMT steel nut (magnet target),H1 H2,2,Solder to bottom pads
+1,Fair-Rite,38M4020AA1212,Flex ferrite sheet 120x120x0.23 mm (M4),under AE1,1,One sheet cuts into ~3 coil pieces

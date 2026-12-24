@@ -1,0 +1,59 @@
+0.174 between   364182.019 ms  field ON
+28.307 hand_approach   392513.687 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+33.216 hand_approach   397457.576 ms  card OUT
+44.518 hand_hover   408839.990 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+45.030 hand_hover   409355.776 ms  card OUT
+45.288 hand_hover   409616.242 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+53.813 between   418206.583 ms  card OUT
+59.842 hand_wave   424279.858 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+60.613 hand_wave   425056.262 ms  card OUT
+61.122 hand_wave   425569.364 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+61.634 hand_wave   426085.249 ms  card OUT
+62.894 hand_wave   427353.617 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+63.406 hand_wave   427869.364 ms  card OUT
+64.165 hand_wave   428633.791 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+64.678 hand_wave   429149.714 ms  card OUT
+64.935 hand_wave   429410.183 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+65.449 hand_wave   429926.061 ms  card OUT
+66.208 hand_wave   430691.793 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+66.461 hand_wave   430947.137 ms  card OUT
+67.220 hand_wave   431711.592 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+67.475 hand_wave   431966.985 ms  card OUT
+67.982 hand_wave   432478.811 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+68.494 hand_wave   432994.714 ms  card OUT
+68.751 hand_wave   433253.921 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+69.264 hand_wave   433769.709 ms  card OUT
+72.032 hand_wave   436558.105 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+72.544 hand_wave   437073.905 ms  card OUT
+72.801 hand_wave   437333.096 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+73.055 hand_wave   437588.532 ms  card OUT
+73.813 hand_wave   438352.977 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+74.325 hand_wave   438868.894 ms  card OUT
+81.107 between   445700.854 ms  card IN  SAK 00 UID 04 00 00 00 00 00 a1
+84.722 empty_2   449342.297 ms  card OUT
+105.057 card_approach   469828.404 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+105.433 card_approach   470206.154 ms  card OUT
+105.693 card_approach   470468.880 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+106.049 card_approach   470826.682 ms  card OUT
+106.309 card_approach   471089.409 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+113.884 card_approach   478720.370 ms  card OUT
+122.175 between   487072.006 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+137.489 card_slide   502499.712 ms  card OUT
+137.749 card_slide   502762.439 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+138.124 card_slide   503140.010 ms  card OUT
+138.385 card_slide   503402.736 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+138.970 card_slide   503991.519 ms  card OUT
+139.230 card_slide   504254.244 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+139.569 card_slide   504594.764 ms  card OUT
+139.829 card_slide   504857.492 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+147.155 card_slide   512238.426 ms  card OUT
+147.416 card_slide   512501.155 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+147.795 card_slide   512882.359 ms  card OUT
+154.327 between   519464.049 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+154.702 between   519841.701 ms  card OUT
+154.963 between   520104.428 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+186.003 card_tilt   551376.626 ms  card OUT
+190.528 between   555935.696 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+190.865 between   556274.882 ms  card OUT
+191.126 between   556537.611 ms  card IN  SAK 20 UID 04 00 00 00 00 00 b2
+227.664 between   593348.715 ms  card OUT

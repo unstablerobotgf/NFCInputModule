@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFC Input Module diagnostics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Sierpinski Systems house palette: paper grey, ink, one green. Square corners, no shadows or gradients. */
+:root {
+  --paper: #b3b3b3;
+  --ink: #1d1d1d;
+  --green: #6d9681;
+  --green-18: rgba(109, 150, 129, 0.18);
+  --sheet: #fbfbfa;
+  --muted: #5a5f5c;
+  --muted-paper: #3f4341;
+  --rule: #d4d6d4;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+  --din: Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--sheet); color: var(--ink); font: 15px/1.45 var(--sans); display: flex; flex-direction: column; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+code, .hex { font-family: var(--mono); }
+
+/* Header, after the letterhead: crop marks, green file tab, wordmark, class code, ink bar, dotted rule, comb */
+.head { position: relative; background: var(--paper); padding: 18px 28px 14px 64px; display: grid;
+  grid-template-columns: auto 1fr auto; grid-template-rows: auto auto auto; column-gap: 22px; row-gap: 10px; }
+.crop { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ink); }
+.crop.tl { top: 8px; left: 8px; border-top-width: 1px; border-left-width: 1px; }
+.crop.tr { top: 8px; right: 8px; border-top-width: 1px; border-right-width: 1px; }
+.crop.bl { bottom: 8px; left: 8px; border-bottom-width: 1px; border-left-width: 1px; }
+.crop.br { bottom: 8px; right: 8px; border-bottom-width: 1px; border-right-width: 1px; }
+.tab { position: absolute; left: 20px; top: 16px; bottom: 16px; width: 22px; border: 2px solid var(--green);
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+.tab span { writing-mode: vertical-rl; transform: rotate(180deg); font: 500 11px var(--mono); letter-spacing: .25em; }
+.tab.live { background: var(--green); }
+.logo { grid-column: 1; grid-row: 1 / 3; width: 62px; height: 66px; align-self: center; }
+.wordmark { grid-column: 2; grid-row: 1; font: 600 30px/1 var(--din); letter-spacing: .14em; align-self: end; }
+.dept { grid-column: 2; grid-row: 2; font: 12px var(--mono); letter-spacing: .12em; color: var(--muted-paper); }
+.code { grid-column: 3; grid-row: 1 / 3; font: 700 64px/0.9 var(--din); font-stretch: condensed; letter-spacing: -.01em;
+  align-self: center; text-align: right; }
+.bar { grid-column: 2 / 4; grid-row: 3; background: var(--ink); color: var(--paper); display: flex; align-items: center; gap: 14px;
+  padding: 6px 6px 6px 16px; min-height: 42px; }
+.bar .title { font: 500 18px var(--din); letter-spacing: .3em; flex: 1; }
+.bar button { background: var(--paper); color: var(--ink); border: 0; padding: 6px 14px; cursor: pointer; font-weight: 500; }
+.bar button.ghost { background: transparent; color: var(--paper); border: 1px solid var(--paper); }
+.bar button:disabled { opacity: .45; cursor: default; }
+.foot { grid-column: 1 / 4; grid-row: 4; display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; align-items: center; }
+.dots { grid-column: 1 / 3; height: 2px; background-image: radial-gradient(circle, var(--ink) 0.9px, transparent 1.1px);
+  background-size: 6px 2px; }
+.meta { font: 12px var(--mono); letter-spacing: .08em; color: var(--ink); }
+.comb { background: var(--green); padding: 3px; display: flex; gap: 3px; }
+.comb i { width: 11px; height: 16px; background: var(--paper); }
+.comb i.on { background: var(--ink); }
+
+/* Body */
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; }
+aside { border-right: 1px solid var(--ink); overflow-y: auto; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 22px; }
+.box { border: 1px solid var(--ink); }
+.slug { background: var(--ink); color: var(--paper); font: 500 11px var(--mono); letter-spacing: .14em; padding: 5px 10px;
+  display: flex; align-items: center; gap: 8px; }
+.slug .grow { flex: 1; }
+.inner { padding: 12px 14px 14px; }
+.hazard { width: 10px; height: 10px; flex: none; background:
+  linear-gradient(var(--paper), var(--paper)) 0 0 / 5px 5px no-repeat,
+  linear-gradient(var(--paper), var(--paper)) 5px 5px / 5px 5px no-repeat, var(--ink); outline: 1px solid var(--paper); }
+.empty { color: var(--muted); }
+.uid { font: 500 19px var(--mono); letter-spacing: .02em; word-break: break-all; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin-top: 10px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+label.check { display: flex; gap: 9px; align-items: center; padding: 3px 0; cursor: pointer; }
+input[type=checkbox], input[type=radio] { accent-color: var(--green); width: 16px; height: 16px; margin: 0; }
+.field { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
+.field input, .field select { border: 1px solid var(--ink); background: var(--sheet); padding: 4px 6px; width: 100%; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn { border: 1px solid var(--ink); background: var(--sheet); padding: 6px 12px; cursor: pointer; }
+.btn.solid { background: var(--ink); color: var(--sheet); }
+.btn:disabled { opacity: .4; cursor: default; }
+.note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.armed { margin-top: 10px; padding: 6px 8px; border: 2px solid var(--green); background: var(--green-18); font-size: 14px; }
+
+/* Conversation: reader lane, time spine, card lane */
+.convo { display: flex; flex-direction: column; min-height: 0; }
+.convo-head { display: grid; grid-template-columns: 1fr 92px 1fr; border-bottom: 1px solid var(--ink); align-items: end; }
+.convo-head .lane-name { padding: 14px 18px 8px; font: 600 15px var(--sans); }
+.convo-head .lane-name.card { text-align: right; }
+.convo-head .spine-name { text-align: center; font: 11px var(--mono); color: var(--muted); padding-bottom: 9px; letter-spacing: .1em; }
+.toolbar { display: flex; gap: 8px; padding: 10px 18px; border-bottom: 1px solid var(--rule); align-items: center; flex-wrap: wrap; }
+.toolbar .status { flex: 1; color: var(--muted); font-size: 14px; }
+.log { flex: 1; overflow-y: auto; position: relative; padding-bottom: 24px;
+  background: linear-gradient(var(--ink), var(--ink)) calc(50%) 0 / 1px 100% no-repeat; }
+.row { display: grid; grid-template-columns: 1fr 92px 1fr; align-items: start; padding: 5px 0; }
+.time { text-align: center; font: 11px var(--mono); color: var(--muted); background: var(--sheet); margin: 6px 14px 0; padding: 1px 0; }
+.msg { border: 1px solid var(--ink); background: var(--sheet); padding: 6px 10px; max-width: 100%; }
+.msg.pcd { grid-column: 1; margin-left: 18px; justify-self: end; border-right-width: 4px; }
+.msg.picc { grid-column: 3; margin-right: 18px; justify-self: start; border-left-width: 4px; }
+.msg.err { border-style: dashed; }
+.msg .name { font-weight: 600; }
+.msg .what { color: var(--muted); font-size: 14px; }
+.msg .hex { font-size: 13px; word-break: break-all; margin-top: 2px; }
+.hex .crc { color: var(--muted); }
+.msg .dt { font: 11px var(--mono); color: var(--muted); margin-left: 8px; }
+.row.newest .msg { background: var(--green-18); border-color: var(--green); }
+.mark { grid-column: 1 / 4; display: flex; align-items: center; gap: 12px; padding: 4px 18px; font-size: 13px; color: var(--muted); }
+.mark::before, .mark::after { content: ""; flex: 1; height: 2px;
+  background-image: radial-gradient(circle, var(--muted) 0.8px, transparent 1px); background-size: 5px 2px; }
+.mark b { color: var(--ink); font-weight: 600; }
+.mark > * { background: var(--sheet); padding: 0 6px; }
+.host { grid-column: 1 / 4; margin: 2px 18px; padding: 3px 10px; font: 12px var(--mono); color: var(--muted);
+  border-left: 1px solid var(--muted); background: var(--sheet); justify-self: center; max-width: 80%; }
+.trick { grid-column: 1 / 4; margin: 4px 18px; background: var(--ink); color: var(--paper); padding: 5px 12px;
+  display: flex; gap: 10px; align-items: center; font-size: 14px; justify-self: stretch; }
+.trick b { font: 500 11px var(--mono); letter-spacing: .14em; }
+.placeholder { grid-column: 1 / 4; text-align: center; color: var(--muted); padding: 60px 20px; background: var(--sheet); margin: 40px auto; max-width: 460px; border: 1px solid var(--rule); }
+.placeholder strong { color: var(--ink); display: block; font-size: 17px; margin-bottom: 6px; }
+
+
+/* Antenna: I/Q plane on the left, three strip charts on the right */
+.scope { border-bottom: 1px solid var(--ink); display: grid; grid-template-columns: 236px 1fr; height: 252px; flex: none; }
+.iqbox { border-right: 1px solid var(--ink); display: flex; flex-direction: column; min-height: 0; }
+.plot { position: relative; flex: 1; min-height: 0; min-width: 0; }
+.plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.iqbox .cap { font: 12px var(--mono); color: var(--muted); padding: 4px 12px 8px; }
+.traces { display: grid; grid-template-rows: repeat(3, 1fr); min-width: 0; }
+.trace { display: grid; grid-template-columns: 168px 1fr; border-bottom: 1px solid var(--rule); min-height: 0; }
+.trace:last-child { border-bottom: 0; }
+.trace .lbl { padding: 8px 14px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--rule); }
+.trace .lbl span { font-size: 13px; color: var(--muted); }
+.trace .lbl b { font: 500 20px var(--mono); }
+@media (max-width: 900px) {
+  .scope { grid-template-columns: 1fr; height: auto; }
+  .iqbox { border-right: 0; border-bottom: 1px solid var(--ink); height: 260px; }
+  .trace { height: 84px; grid-template-columns: 130px 1fr; }
+}
+@media (max-width: 900px) {
+  /* One scrolling page instead of two scrolling panes. */
+  html, body { height: auto; }
+  body { display: block; }
+  main { display: block; }
+  aside { border-right: 0; border-bottom: 1px solid var(--ink); overflow: visible; }
+  .log { height: 75vh; }
+  .head { padding-left: 52px; grid-template-columns: auto 1fr; column-gap: 14px; }
+  .logo { width: 44px; height: 48px; }
+  .wordmark { font-size: 21px; letter-spacing: .1em; }
+  .dept { font-size: 11px; }
+  .code { display: none; }
+  .bar { grid-column: 1 / 3; flex-wrap: wrap; }
+  .bar .title { flex-basis: 100%; font-size: 15px; }
+  .convo-head, .row { grid-template-columns: 1fr 64px 1fr; }
+  .msg.pcd { margin-left: 8px; } .msg.picc { margin-right: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row.newest .msg { transition: background-color .6s, border-color .6s; }
+}
+</style>
+</head>
+<body>
+
+<header class="head">
+  <i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+  <div class="tab" id="tab" title="Connection"><span id="tabText">IDLE</span></div>
+  <svg class="logo" viewBox="4 1 137 146" aria-label="Sierpinski Systems">
+    <g fill="#1d1d1d" stroke="#1d1d1d" stroke-width="3.2">
+      <path d="m 80.613967,74.289736 7.99878,-13.85712 h -15.99952 -15.99951 l 7.99878,13.85712 8.00073,13.85712 z"/>
+      <path d="m 32.613467,102.00203 7.99878,-13.857124 H 24.612727 8.6132171 l 7.9987799,13.857124 8.00073,13.85711 z"/>
+      <path d="m 128.61251,102.00398 7.99878,-13.857124 h -15.99952 -15.99951 l 7.99878,13.857124 8.00073,13.85711 z"/>
+      <path d="m 32.611507,74.289736 8.00074,13.85517 8.00073,-13.85517 7.99878,-13.85712 8.00074,-13.85713 7.99878,-13.85712 H 56.611757 40.612247 24.612727 8.6112571 l 8.0007399,13.85712 8.00073,13.85713 z"/>
+      <path d="m 64.612487,129.71822 8.00074,13.85517 8.00073,-13.85517 7.99878,-13.85712 8.00074,-13.85712 7.998783,-13.857124 H 88.612737 72.613227 56.613707 40.612237 l 8.00074,13.857124 8.00073,13.85712 z"/>
+      <path d="m 96.611527,74.289736 8.000743,13.85517 8.00073,-13.85517 7.99878,-13.85712 8.00074,-13.85713 7.99878,-13.85712 H 120.61178 104.61227 88.612747 72.611277 l 8.00074,13.85712 8.00073,13.85713 z"/>
+      <path d="m 80.612017,18.861243 7.99878,-13.8571188 h -15.99952 -15.99951 l 7.99878,13.8571188 8.00073,13.857123 z"/>
+    </g>
+  </svg>
+  <div class="wordmark">SIERPINSKI SYSTEMS</div>
+  <div class="code" aria-hidden="true">NFC</div>
+  <div class="dept">NFC INPUT MODULE · DIAGNOSTICS</div>
+  <div class="bar">
+    <span class="title">LIVE TRACE</span>
+    <button id="openLog" class="ghost">Open log</button>
+    <button id="connect">Connect reader</button>
+  </div>
+  <div class="foot">
+    <div class="dots"></div>
+    <div class="meta" id="meta">NOT CONNECTED</div>
+    <div class="comb" id="comb" title="Events per second" aria-label="Activity"></div>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <section class="box" aria-labelledby="cardSlug">
+      <div class="slug" id="cardSlug">CARD ON READER</div>
+      <div class="inner" id="card"><p class="empty" style="margin:0">No card yet. Put one on the coil.</p></div>
+    </section>
+
+    <section class="box" aria-labelledby="showSlug">
+      <div class="slug" id="showSlug">SHOW</div>
+      <div class="inner" id="show">
+        <label class="check"><input type="checkbox" data-mask="1" checked> Radio messages</label>
+        <label class="check"><input type="checkbox" data-mask="2" checked> Field on and off</label>
+        <label class="check"><input type="checkbox" data-mask="4" checked> Cards arriving and leaving</label>
+        <label class="check"><input type="checkbox" data-mask="8" checked> Computer requests</label>
+        <label class="check"><input type="checkbox" data-mask="16" checked> Tricks</label>
+        <label class="check"><input type="checkbox" id="hidePresence" checked> Fold the "still there?" checks</label>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="antSlug">
+      <div class="slug" id="antSlug">ANTENNA</div>
+      <div class="inner">
+        <label class="check"><input type="checkbox" id="antWatch"> Watch the antenna</label>
+        <label class="check"><input type="checkbox" id="antHold" checked> Keep the field on with no card</label>
+        <label class="check"><input type="checkbox" id="antFine" checked> Fine readings (chip calibration)</label>
+        <div class="field"><span>Readings per second</span>
+          <select id="antRate"><option value="20">About 50</option><option value="50">20</option><option value="100">10</option></select></div>
+        <div class="btns"><button class="btn" id="antBase" disabled>Mark as empty</button><button class="btn" id="antForget" disabled>Forget</button></div>
+        <p class="note">Mark as empty with nothing near the coil. Hands, cards and metal then show as distance from that point.</p>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="trickSlug">
+      <div class="slug" id="trickSlug"><span class="grow">TRICKS</span><i class="hazard" title="Changes what the reader sends"></i></div>
+      <div class="inner">
+        <label class="check"><input type="radio" name="trick" value="drop" checked> Ignore the card's answer</label>
+        <label class="check"><input type="radio" name="trick" value="crc"> Break the checksum</label>
+        <label class="check"><input type="radio" name="trick" value="flip"> Flip one bit</label>
+        <label class="check"><input type="radio" name="trick" value="delay"> Wait before sending</label>
+        <div class="field" id="delayField" hidden><span>Wait, in µs</span><input id="delayUs" type="number" min="0" max="65535" value="2000"></div>
+        <div class="field"><span>How often</span>
+          <select id="odds"><option value="255">Every time</option><option value="128">Half the time</option><option value="32">Now and then</option></select></div>
+        <div class="field"><span>How many times</span><input id="count" type="number" min="1" max="65534" value="1"></div>
+        <div class="btns"><button class="btn solid" id="arm" disabled>Play trick</button><button class="btn" id="disarm" disabled>Stop tricks</button></div>
+        <div id="armed" class="armed" hidden></div>
+        <p class="note">Tricks hit whatever talks to the card next, including Windows.</p>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="toolSlug">
+      <div class="slug" id="toolSlug">TOOLS</div>
+      <div class="inner">
+        <div class="btns" style="margin-top:0">
+          <button class="btn" id="ping" disabled>Ping</button>
+          <button class="btn" id="bench" disabled>Speed test</button>
+          <button class="btn" id="saveLog" disabled>Save log</button>
+        </div>
+        <p class="note" id="toolOut">Ping and speed test measure the USB link.</p>
+        <div class="btns"><button class="btn" id="updater" disabled><i class="hazard" style="display:inline-block;vertical-align:-1px;margin-right:6px"></i>Restart into updater</button></div>
+      </div>
+    </section>
+  </aside>
+
+  <section class="convo" aria-label="Conversation">
+    <div class="scope" id="scope" hidden aria-label="Antenna readings">
+      <div class="iqbox"><div class="plot"><canvas id="iq" aria-label="I/Q plane"></canvas></div><div class="cap" id="iqCap">No readings yet</div></div>
+      <div class="traces">
+        <div class="trace"><div class="lbl"><span id="ampName">Signal size</span><b id="ampVal">&ndash;</b></div><div class="plot"><canvas id="ampChart"></canvas></div></div>
+        <div class="trace"><div class="lbl"><span>Phase</span><b id="phVal">&ndash;</b></div><div class="plot"><canvas id="phChart"></canvas></div></div>
+        <div class="trace"><div class="lbl"><span>Driver current</span><b id="iVal">&ndash;</b></div><div class="plot"><canvas id="iChart"></canvas></div></div>
+      </div>
+    </div>
+    <div class="convo-head">
+      <div class="lane-name">Reader</div><div class="spine-name">MS</div><div class="lane-name card">Card</div>
+    </div>
+    <div class="toolbar">
+      <span class="status" id="status">Connect the reader, or open a saved log.</span>
+      <button class="btn" id="pause" disabled>Pause</button>
+      <button class="btn" id="clear">Clear</button>
+    </div>
+    <div class="log" id="log" aria-live="off">
+      <div class="placeholder" id="placeholder"><strong>Nothing to show yet</strong>Press Connect reader and pick the NFC Input Module. Chrome or Edge only.</div>
+    </div>
+  </section>
+</main>
+<input type="file" id="file" accept=".nfcdiag,application/octet-stream" hidden>
+
+<script>
+"use strict";
+const VID = 0x1209, PID = 0x0001, IFACE = 4, DFU_IFACE = 3;
+const T = { PING: 0x01, GET_INFO: 0x02, SET_TRACE: 0x03, STREAM_TEST: 0x04, SET_FAULT: 0x05, SET_MONITOR: 0x06,
+  PONG: 0x81, INFO: 0x82, TRACE_MASK: 0x83, STREAM_DONE: 0x84, FAULT_STATE: 0x85, MONITOR_STATE: 0x86, ERROR: 0x8f,
+  PCD_TX: 0xa0, PICC_RX: 0xa1, FIELD: 0xa2, CARD: 0xa3, CCID: 0xa4, FAULT: 0xa5, ANTENNA: 0xa6, DROPPED: 0xae, STREAM: 0xaf };
+const ANT_MASK = 0x20;
+const $ = (id) => document.getElementById(id);
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(" ");
+const u16 = (b, o) => b[o] | (b[o + 1] << 8);
+const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+
+/* ---------- Protocol naming ---------- */
+const RX_CODES = ["ok", "timed out", "no answer", "collision", "garbled reply", "reply too long", "another reader nearby", "chip error"];
+const CCID_NAMES = { 0x62: "power on card", 0x63: "power off card", 0x65: "slot status?", 0x6f: "send to card", 0x6c: "get parameters",
+  0x6d: "reset parameters", 0x61: "set parameters", 0x6b: "escape", 0x72: "abort",
+  0x80: "card data", 0x81: "slot status", 0x82: "parameters", 0x83: "escape reply", 0x84: "clock and rate" };
+const SW = { "9000": "OK", "9100": "OK", "91af": "more to come", "6a82": "not found", "6d00": "unknown command",
+  "6e00": "class not supported", "6982": "not allowed", "6a86": "bad parameters", "6700": "wrong length", "6a81": "not supported" };
+const INS = { "00a4": "SELECT", "00b0": "READ BINARY", "00b2": "READ RECORD", "00ca": "GET DATA", "80ca": "GET DATA",
+  "0084": "GET CHALLENGE", "00c0": "GET RESPONSE", "8050": "INITIALIZE UPDATE", "80f2": "GET STATUS",
+  "9060": "GetVersion", "90af": "more, please", "906a": "GetApplicationIDs", "905a": "SelectApplication" };
+function sak(s) {
+  if (s & 0x04) return "more UID to come";
+  if ((s & 0x28) === 0x28) return "smart card + MIFARE";
+  if (s & 0x20) return "smart card (ISO 14443-4)";
+  if (s === 0x08) return "MIFARE Classic 1K";
+  if (s === 0x18) return "MIFARE Classic 4K";
+  if (s === 0x00) return "tag (Ultralight, NTAG)";
+  return "SAK " + s.toString(16).padStart(2, "0");
+}
+function apduName(a) {
+  if (a.length < 4) return "";
+  return INS[hex([a[0], a[1]]).replace(" ", "")] || "command " + hex([a[0], a[1]]);
+}
+function swName(a) {
+  if (a.length < 2) return "";
+  const k = hex(a.slice(-2)).replace(" ", "");
+  return "SW " + hex(a.slice(-2)) + (SW[k] ? " " + SW[k] : k.startsWith("61") ? " more data" : "");
+}
+function blockInfo(b) {
+  const p = b[0], cid = (p & 0x08) ? 1 : 0, nad = (p & 0x04) ? 1 : 0;
+  if ((p & 0xe2) === 0x02) return { kind: "I", label: "message" + (p & 0x10 ? ", continues" : ""), data: b.slice(1 + cid + nad) };
+  if ((p & 0xe6) === 0xa2) return { kind: "R", label: p & 0x10 ? "still there?" : "yes, here", data: [] };
+  if ((p & 0xf7) === 0xc2) return { kind: "S", label: "goodbye", data: [] };
+  if ((p & 0xf7) === 0xf2) return { kind: "S", label: "need more time", data: [] };
+  return null;
+}
+/* Returns [display name, plain words, role]; the role picks how the card's reply is read. */
+function pcdName(b, bits) {
+  if (bits === 7 && b[0] === 0x26) return ["REQA", "anyone there?", "req"];
+  if (bits === 7 && b[0] === 0x52) return ["WUPA", "wake up, everyone", "req"];
+  if ([0x93, 0x95, 0x97].includes(b[0])) {
+    const lvl = (b[0] - 0x91) / 2;
+    return b[1] === 0x70 ? ["SELECT", "you, level " + lvl, "sel"] : ["ANTICOLL", "your UID, level " + lvl + "?", "anticoll"];
+  }
+  if (b[0] === 0x50 && b[1] === 0x00) return ["HLTA", "go to sleep", "hlta"];
+  if (b[0] === 0xe0) return ["RATS", "speak ISO 14443-4", "rats"];
+  if (b[0] === 0x30 && b.length === 2) return ["READ", "page " + b[1], "read"];
+  const blk = blockInfo(b);
+  if (blk) return [blk.kind === "I" ? apduName(blk.data) || "I-block" : blk.kind === "R" ? (b[0] & 0x10 ? "R(NAK)" : "R(ACK)") : blk.label === "goodbye" ? "DESELECT" : "WTX", blk.label, "block"];
+  return ["frame", "", "other"];
+}
+function piccName(role, b) {
+  if (!role) return ["reply", ""];
+  if (role === "req") return ["ATQA", "here!"];
+  if (role === "anticoll") return ["UID", (b[0] ^ b[1] ^ b[2] ^ b[3]) === b[4] ? "check byte ok" : "check byte wrong"];
+  if (role === "sel") return ["SAK", sak(b[0])];
+  if (role === "rats") return ["ATS", atsText(b)];
+  const blk = blockInfo(b);
+  if (blk && blk.kind === "I") return ["answer", swName(blk.data.slice(0, -2))];
+  if (blk) return [blk.kind === "R" ? (b[0] & 0x10 ? "R(NAK)" : "R(ACK)") : blk.label === "goodbye" ? "DESELECT" : "WTX", blk.label];
+  return ["reply", ""];
+}
+function atsHistorical(b) {
+  const t0 = b[1]; let i = 2;
+  if (t0 & 0x10) i++; if (t0 & 0x20) i++; if (t0 & 0x40) i++;
+  return b.slice(i, b.length - 2);
+}
+function atsText(b) {
+  const h = atsHistorical(b);
+  const s = String.fromCharCode(...h);
+  return /^[\x20-\x7e]{3,}$/.test(s) ? "says \u201c" + s + "\u201d" : h.length + " history bytes";
+}
+
+/* ---------- Rendering ---------- */
+const log = $("log");
+const MAX_ROWS = 1500;
+let mask = 0x1f, paused = false, t0 = null, lastTx = null, newest = null, presence = null, card = null, cardAts = null;
+let recorded = [], eventsThisSecond = 0, dropped = 0, uidParts = [];
+
+function ms(t) { if (t0 === null) t0 = t; return ((t - t0) >>> 0) / 1000; }
+function fmt(t) { return ms(t).toFixed(1); }
+function add(el) {
+  $("placeholder")?.remove();
+  if (newest) newest.classList.remove("newest");
+  if (el.classList.contains("row")) { el.classList.add("newest"); newest = el; }
+  const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
+  log.appendChild(el);
+  while (log.childElementCount > MAX_ROWS) log.firstElementChild.remove();
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+function row(side, t, name, what, bytes, crcLen, extra, err) {
+  const r = document.createElement("div"); r.className = "row";
+  const m = document.createElement("div"); m.className = "msg " + side + (err ? " err" : "");
+  const head = document.createElement("div");
+  head.innerHTML = '<span class="name"></span> <span class="what"></span>';
+  head.querySelector(".name").textContent = name; head.querySelector(".what").textContent = what;
+  if (extra) { const d = document.createElement("span"); d.className = "dt"; d.textContent = extra; head.appendChild(d); }
+  m.appendChild(head);
+  if (bytes && bytes.length) {
+    const h = document.createElement("div"); h.className = "hex";
+    const body = bytes.slice(0, bytes.length - crcLen), crc = bytes.slice(bytes.length - crcLen);
+    h.textContent = hex(body);
+    if (crcLen) { const c = document.createElement("span"); c.className = "crc"; c.textContent = " " + hex(crc); c.title = "checksum"; h.appendChild(c); }
+    m.appendChild(h);
+  }
+  const tm = document.createElement("div"); tm.className = "time"; tm.textContent = fmt(t);
+  if (side === "pcd") { r.append(m, tm, document.createElement("div")); } else { r.append(document.createElement("div"), tm, m); }
+  return r;
+}
+function mark(html) { const d = document.createElement("div"); d.className = "row mark-row"; d.style.display = "block";
+  const m = document.createElement("div"); m.className = "mark"; m.innerHTML = html; d.appendChild(m); return d; }
+
+function isPresence(name) { return name === "R(NAK)" || name === "R(ACK)"; }
+function foldPresence(t) {
+  if (presence && presence.isConnected && log.lastElementChild === presence.el) {
+    presence.n++; presence.el.querySelector(".mark").innerHTML = '<span>Card still there, checked ' + presence.n + " times (last at " + fmt(t) + " ms)</span>";
+    return;
+  }
+  const el = mark('<span>Card still there, checked 1 time</span>');
+  presence = { el, n: 1, get isConnected() { return el.isConnected; } };
+  add(el);
+}
+
+function handle(k, p) {
+  eventsThisSecond++;
+  if (k === T.PCD_TX) {
+    const t = u32(p, 0), bits = u16(p, 4), flags = p[6], b = p.slice(7);
+    const [name, what, role] = pcdName(b, bits);
+    lastTx = { name, role, crc: !!(flags & 2), t };
+    if (role === "req") uidParts = [];
+    if ($("hidePresence").checked && isPresence(name)) return;
+    add(row("pcd", t, name, what, b, 0, ""));
+  } else if (k === T.PICC_RX) {
+    const t = u32(p, 0), code = p[4], detail = p[5], b = p.slice(6);
+    if (code !== 0) {
+      // Failures are never folded: a card that stops answering is the interesting part.
+      const why = RX_CODES[code] || "error " + code;
+      const to = lastTx && isPresence(lastTx.name) ? "to \u201cstill there?\u201d" : code === 4 ? "status " + detail.toString(16) : "";
+      add(row("picc", t, why, to, [], 0, "", true));
+      return;
+    }
+    const [name, what] = piccName(lastTx && lastTx.role, b);
+    if (name === "ATS") cardAts = b;
+    // Learn the card from the anticollision itself, so a log that starts mid-session still shows it.
+    if (name === "UID" && b.length === 5) uidParts.push(...(b[0] === 0x88 ? b.slice(1, 4) : b.slice(0, 4)));
+    if (name === "SAK" && !(b[0] & 0x04) && uidParts.length) { card = { sak: b[0], uid: Uint8Array.from(uidParts) }; renderCard(); }
+    if ($("hidePresence").checked && isPresence(name)) { foldPresence(t); return; }
+    const dt = lastTx ? "+" + (((t - lastTx.t) >>> 0) / 1000).toFixed(2) + " ms" : "";
+    add(row("picc", t, name, what, b, lastTx && lastTx.crc ? 2 : 0, dt));
+    if (name === "ATS") renderCard();
+  } else if (k === T.FIELD) {
+    add(mark("<b>Field " + (p[4] ? "on" : "off") + "</b><span>" + fmt(u32(p, 0)) + " ms</span>"));
+  } else if (k === T.CARD) {
+    if (p[4]) { card = { sak: p[5], uid: p.slice(6) }; add(mark("<b>Card arrived</b><span>UID " + hex(card.uid) + "</span>")); }
+    else { card = null; cardAts = null; add(mark("<b>Card left</b>")); }
+    renderCard();
+  } else if (k === T.CCID) {
+    const dir = p[4], typ = p[5], seq = p[7], st = p[8], err = p[9], len = u16(p, 11), data = p.slice(13);
+    const d = document.createElement("div"); d.className = "row"; d.style.display = "block";
+    const h = document.createElement("div"); h.className = "host";
+    let text = (dir ? "Reader \u2192 computer: " : "Computer \u2192 reader: ") + (CCID_NAMES[typ] || "message " + typ.toString(16));
+    if (typ === 0x6f && data.length) text += ", " + apduName(data);
+    if (dir && typ === 0x80 && len >= 2) text += ", " + (len > 2 ? len - 2 + " bytes" : "") + (len <= 64 ? (len > 2 ? ", " : "") + swName(data.slice(0, len)) : "");
+    if (dir && (st & 0x40)) text += " (failed, error " + err.toString(16) + ")";
+    h.textContent = text + "  #" + seq;
+    d.appendChild(h); add(d);
+  } else if (k === T.FAULT) {
+    const kinds = { 1: "Flipped bit " + p[6] + " of byte " + p[5], 2: "Broke the checksum", 3: "Waited before sending", 4: "Ignored the card's answer" };
+    const d = document.createElement("div"); d.className = "row"; d.style.display = "block";
+    const tr = document.createElement("div"); tr.className = "trick";
+    tr.innerHTML = '<i class="hazard"></i><b>TRICK</b><span></span>'; tr.querySelector("span").textContent = kinds[p[4]] || "Trick " + p[4];
+    d.appendChild(tr); add(d);
+    if (dev) request(T.SET_FAULT, new Uint8Array(0), T.FAULT_STATE).then(showFault, () => {});
+  } else if (k === T.DROPPED) {
+    dropped += u32(p, 4);
+    add(mark("<b>" + u32(p, 4) + " events lost</b><span>the reader was faster than this page</span>"));
+  }
+}
+function renderCard() {
+  const el = $("card");
+  if (!card) { el.innerHTML = '<p class="empty" style="margin:0">No card yet. Put one on the coil.</p>'; return; }
+  el.innerHTML = '<div class="uid"></div><dl class="kv"><dt>Kind</dt><dd id="ckind"></dd><dt>UID size</dt><dd id="csize"></dd></dl>';
+  el.querySelector(".uid").textContent = hex(card.uid).toUpperCase();
+  $("ckind").textContent = sak(card.sak);
+  $("csize").textContent = card.uid.length + " bytes";
+  if (cardAts) {
+    const dl = el.querySelector(".kv");
+    const s = String.fromCharCode(...atsHistorical(cardAts));
+    dl.insertAdjacentHTML("beforeend", "<dt>Says</dt><dd></dd>");
+    dl.lastElementChild.textContent = /^[\x20-\x7e]{3,}$/.test(s) ? s : hex(atsHistorical(cardAts));
+  }
+}
+
+/* ---------- Frame stream ---------- */
+let buf = new Uint8Array(0), waiters = [], syncNonce = null;
+function feed(chunk) {
+  const n = new Uint8Array(buf.length + chunk.length); n.set(buf); n.set(chunk, buf.length); buf = n;
+  if (syncNonce) {  // drop everything up to our PONG so parsing starts on a frame boundary
+    const pat = [T.PONG, 0, 8, 0, ...syncNonce];
+    outer: for (let i = 0; i + pat.length <= buf.length; i++) {
+      for (let j = 0; j < pat.length; j++) if (buf[i + j] !== pat[j]) continue outer;
+      buf = buf.slice(i + pat.length); syncNonce = null; resolveWaiter(T.PONG, new Uint8Array(0)); break;
+    }
+    if (syncNonce) { if (buf.length > 65536) buf = buf.slice(-64); return; }
+  }
+  let o = 0;
+  while (buf.length - o >= 4) {
+    const k = buf[o], len = u16(buf, o + 2);
+    if (buf.length - o < 4 + len) break;
+    const p = buf.slice(o + 4, o + 4 + len); o += 4 + len;
+    if (k !== T.STREAM) recorded.push(k, 0, len & 255, len >> 8, ...p);
+    if (k === T.ANTENNA) { antSample(p); continue; }
+    if (resolveWaiter(k, p)) continue;
+    if (!paused || k < 0xa0) handle(k, p);
+  }
+  buf = buf.slice(o);
+}
+function resolveWaiter(k, p) {
+  const i = waiters.findIndex((w) => w.want === k || (k === T.ERROR && w.cmd === p[0]));
+  if (i < 0) return false;
+  const w = waiters.splice(i, 1)[0];
+  k === T.ERROR ? w.reject(new Error("the reader rejected command " + p[0] + " (code " + p[1] + ")")) : w.resolve(p);
+  return true;
+}
+
+/* ---------- WebUSB ---------- */
+let dev = null, epIn = 0, epOut = 0, reading = false;
+function frame(k, payload) { const f = new Uint8Array(4 + payload.length); f.set([k, 0, payload.length & 255, payload.length >> 8]); f.set(payload, 4); return f; }
+async function send(k, payload = new Uint8Array(0)) { await dev.transferOut(epOut, frame(k, payload)); }
+function request(k, payload, want, ms = 3000) {
+  return new Promise((resolve, reject) => {
+    const w = { want, cmd: k, resolve, reject }; waiters.push(w);
+    setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); reject(new Error("no reply from the reader")); } }, ms);
+    send(k, payload).catch(reject);
+  });
+}
+async function readLoop() {
+  reading = true;
+  try {
+    while (dev && reading) {
+      const r = await dev.transferIn(epIn, 4096);
+      if (r.data && r.data.byteLength) feed(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+    }
+  } catch (e) { if (dev) setStatus("Lost the reader: " + e.message); }
+}
+function setStatus(s) { $("status").textContent = s; }
+function maskBytes(m) { return new Uint8Array([m & 255, (m >> 8) & 255, 0, 0]); }
+
+async function connect() {
+  if (!navigator.usb) { setStatus("This browser has no WebUSB. Open the page in Chrome or Edge, from a file or localhost."); return; }
+  if (dev) { await disconnect(); return; }
+  try {
+    const d = await navigator.usb.requestDevice({ filters: [{ vendorId: VID, productId: PID }] });
+    await d.open(); if (!d.configuration) await d.selectConfiguration(1);
+    await d.claimInterface(IFACE);
+    const alt = d.configuration.interfaces.find((i) => i.interfaceNumber === IFACE).alternate;
+    epIn = alt.endpoints.find((e) => e.direction === "in").endpointNumber;
+    epOut = alt.endpoints.find((e) => e.direction === "out").endpointNumber;
+    dev = d; buf = new Uint8Array(0); t0 = null;
+    readLoop();
+    await send(T.SET_TRACE, maskBytes(0));
+    syncNonce = Array.from(crypto.getRandomValues(new Uint8Array(8)));
+    const sync = new Promise((res, rej) => { waiters.push({ want: T.PONG, cmd: -1, resolve: res, reject: rej }); setTimeout(() => rej(new Error("the reader did not answer")), 3000); });
+    await send(T.PING, new Uint8Array(syncNonce)); await sync;
+    const info = await request(T.GET_INFO, new Uint8Array(0), T.INFO);
+    const text = new TextDecoder().decode(info.slice(13)).split("\0");
+    const upS = Number((BigInt(u32(info, 5)) | (BigInt(u32(info, 9)) << 32n)) / 1000000n);
+    $("meta").textContent = "FIRMWARE " + text[0] + " · BOARD " + text[1].toUpperCase() + " · UP " + upS + " S · PROTOCOL " + info[0];
+    await request(T.SET_TRACE, maskBytes(liveMask()), T.TRACE_MASK);
+    await sendMonitor();
+    showFault(await request(T.SET_FAULT, new Uint8Array(0), T.FAULT_STATE));
+    setLive(true); setStatus("Watching. Put a card on the reader or use it from the computer.");
+  } catch (e) { setStatus("Could not connect: " + e.message); if (dev) await disconnect(); }
+}
+async function disconnect() {
+  const d = dev; dev = null; reading = false; setLive(false);
+  try { await d.transferOut(epOut, frame(T.SET_TRACE, maskBytes(0))); } catch (e) {}
+  try { await d.transferOut(epOut, frame(T.SET_MONITOR, new Uint8Array(3))); } catch (e) {}
+  try { await d.close(); } catch (e) {}
+  $("meta").textContent = "NOT CONNECTED"; setStatus("Disconnected.");
+}
+function setLive(on) {
+  $("tab").classList.toggle("live", on); $("tabText").textContent = on ? "LIVE" : "IDLE";
+  $("connect").textContent = on ? "Disconnect" : "Connect reader";
+  for (const id of ["arm", "disarm", "ping", "bench", "updater", "pause", "antBase", "antForget"]) $(id).disabled = !on;
+  $("saveLog").disabled = recorded.length === 0 && !on;
+}
+
+/* ---------- Tricks ---------- */
+function showFault(p) {
+  const [drop, crc, flip] = [p[0], p[1], p[2]], delay = u16(p, 3), left = u16(p, 5), el = $("armed");
+  if (!left) { el.hidden = true; return; }
+  const what = drop ? "Ignoring answers" : crc ? "Breaking checksums" : flip ? "Flipping bits" : "Waiting " + delay + " µs before sending";
+  el.hidden = false; el.textContent = what + ", " + (left === 0xffff ? "until stopped" : left + " to go") + ".";
+}
+async function arm() {
+  const kind = document.querySelector("input[name=trick]:checked").value, odds = +$("odds").value;
+  const count = Math.max(1, Math.min(65534, +$("count").value || 1)), delay = kind === "delay" ? Math.min(65535, +$("delayUs").value || 0) : 0;
+  const p = new Uint8Array([kind === "drop" ? odds : 0, kind === "crc" ? odds : 0, kind === "flip" ? odds : 0, delay & 255, delay >> 8, count & 255, count >> 8]);
+  try { showFault(await request(T.SET_FAULT, p, T.FAULT_STATE)); } catch (e) { setStatus(e.message); }
+}
+async function disarm() { try { showFault(await request(T.SET_FAULT, new Uint8Array(7), T.FAULT_STATE)); } catch (e) { setStatus(e.message); } }
+
+/* ---------- Tools ---------- */
+async function ping() {
+  const lat = [];
+  try {
+    for (let i = 0; i < 50; i++) { const t = performance.now(); await request(T.PING, new Uint8Array([i]), T.PONG); lat.push(performance.now() - t); }
+    lat.sort((a, b) => a - b);
+    $("toolOut").textContent = "50 pings: middle " + lat[25].toFixed(2) + " ms, slowest " + lat[49].toFixed(2) + " ms.";
+  } catch (e) { $("toolOut").textContent = e.message; }
+}
+async function bench() {
+  $("toolOut").textContent = "Measuring for 2 seconds\u2026";
+  let frames = 0; const start = performance.now();
+  const orig = handle; handle = (k, p) => { if (k === T.STREAM) frames++; else orig(k, p); };
+  try {
+    const done = await request(T.STREAM_TEST, new Uint8Array([0xd0, 0x07]), T.STREAM_DONE, 8000);
+    const secs = (performance.now() - start) / 1000;
+    $("toolOut").textContent = frames + " of " + u32(done, 0) + " blocks arrived, " + (frames * 64 / secs / 1000).toFixed(0) + " kB/s.";
+  } catch (e) { $("toolOut").textContent = e.message; }
+  finally { handle = orig; }
+}
+async function updater() {
+  if (!confirm("Restart the reader into its firmware updater? It disappears from this page until it is flashed or replugged.")) return;
+  try {
+    await dev.claimInterface(DFU_IFACE);
+    await dev.controlTransferOut({ requestType: "class", recipient: "interface", request: 0x00, value: 1000, index: DFU_IFACE });
+    setStatus("The reader restarted into the updater (STM32 BOOTLOADER).");
+  } catch (e) { setStatus("Restart failed: " + e.message); }
+}
+
+/* ---------- Logs ---------- */
+function saveLog() {
+  const blob = new Blob([new Uint8Array(recorded)], { type: "application/octet-stream" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "nfc-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".nfcdiag"; a.click();
+}
+function openBytes(bytes, name) {
+  clearLog(); recorded = []; ant.samples = []; ant.base = null; buf = new Uint8Array(0); syncNonce = null; feed(bytes);
+  $("antBase").disabled = $("antForget").disabled = !ant.samples.length;
+  setStatus("Showing " + name + "."); $("saveLog").disabled = false;
+}
+function clearLog() {
+  log.replaceChildren(); newest = null; presence = null; t0 = null; lastTx = null;
+}
+
+/* ---------- Antenna ---------- */
+const ant = { samples: [], base: null, span: 6, queued: false };
+const ANT_WINDOW_US = 10e6;
+const s16 = (b, o) => (u16(b, o) << 16) >> 16;
+function liveMask() { return mask | ($("antWatch").checked ? ANT_MASK : 0); }
+async function sendMonitor() {
+  const ms = $("antWatch").checked ? +$("antRate").value : 0;
+  const f = ($("antHold").checked ? 1 : 0) | ($("antFine").checked ? 2 : 0);
+  await request(T.SET_MONITOR, new Uint8Array([ms & 255, ms >> 8, f, 0xff]), T.MONITOR_STATE);
+}
+function antSample(p) {
+  const f = p[4], i = s16(p, 5), q = s16(p, 7);
+  const s = { t: u32(p, 0), field: !!(f & 1), iq: !!(f & 2), rails: !!(f & 4), fine: !!(f & 8), i, q,
+    amp: Math.hypot(i, q), ph: Math.atan2(q, i) * 180 / Math.PI, regc: p[9] & 0x7f, ilim: !!(p[9] & 0x80),
+    idr: u16(p, 10) / 10, vdr: u16(p, 12), vtx: u16(p, 14) };
+  const a = ant.samples;
+  if (a.length && a[a.length - 1].fine !== s.fine) { a.length = 0; ant.base = null; ant.span = 6; }  // new coordinate system
+  a.push(s);
+  while (a.length > 2 && ((s.t - a[0].t) >>> 0) > ANT_WINDOW_US) a.shift();
+  $("scope").hidden = false;
+  if (!ant.queued) { ant.queued = true; requestAnimationFrame(() => { ant.queued = false; drawAnt(); }); }
+}
+function markEmpty() {
+  const pts = ant.samples.filter((s) => s.iq).slice(-25);
+  if (!pts.length) { setStatus("No I/Q readings yet. Watch the antenna with the field on first."); return; }
+  const m = (k) => pts.reduce((x, s) => x + s[k], 0) / pts.length;
+  ant.base = { i: m("i"), q: m("q"), amp: m("amp"), ph: m("ph"), idr: m("idr") };
+  ant.span = 6; drawAnt();
+}
+function canvasCtx(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r.width, r.height);
+  return [g, r.width, r.height];
+}
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function drawIQ() {
+  const [g, w, h] = canvasCtx($("iq")), ink = css("--ink"), green = css("--green"), muted = css("--muted");
+  const pts = ant.samples.filter((s) => s.iq), last = pts[pts.length - 1];
+  if (!last) { $("iqCap").textContent = ant.samples.length ? "Field is off, so no I/Q" : "No readings yet"; return; }
+  const c = ant.base || { i: last.i, q: last.q };
+  for (const s of pts.slice(-150)) ant.span = Math.max(ant.span, Math.abs(s.i - c.i) * 1.2, Math.abs(s.q - c.q) * 1.2);
+  const size = Math.min(w, h) - 20, ox = w / 2, oy = h / 2, k = size / 2 / ant.span;
+  const X = (i) => ox + (i - c.i) * k, Y = (q) => oy - (q - c.q) * k;
+  g.strokeStyle = ink; g.lineWidth = 1;
+  g.strokeRect(ox - size / 2 + .5, oy - size / 2 + .5, size, size);
+  g.setLineDash([1, 3]); g.strokeStyle = muted; g.beginPath();
+  g.moveTo(ox, oy - size / 2); g.lineTo(ox, oy + size / 2); g.moveTo(ox - size / 2, oy); g.lineTo(ox + size / 2, oy); g.stroke();
+  g.setLineDash([]);
+  if (ant.base) { g.strokeStyle = ink; g.beginPath(); g.arc(ox, oy, 5, 0, 2 * Math.PI); g.stroke(); }
+  // Current point: open green frame drawn first, so the trail stays visible inside it.
+  g.strokeStyle = green; g.lineWidth = 2; g.strokeRect(X(last.i) - 7, Y(last.q) - 7, 14, 14); g.lineWidth = 1;
+  const trail = pts.slice(-80);
+  if (trail.length > 1) {
+    g.strokeStyle = ink; g.globalAlpha = 0.35; g.beginPath();
+    trail.forEach((s, n) => (n ? g.lineTo : g.moveTo).call(g, X(s.i), Y(s.q))); g.stroke();
+  }
+  trail.forEach((s, n) => { g.globalAlpha = 0.15 + 0.85 * n / trail.length; g.fillStyle = ink; g.fillRect(X(s.i) - 1.5, Y(s.q) - 1.5, 3, 3); });
+  g.globalAlpha = 1;
+  g.fillStyle = muted; g.font = "11px " + css("--mono");
+  g.fillText("\u00b1" + ant.span.toFixed(0) + " steps", ox - size / 2 + 4, oy - size / 2 + 13);
+  const moved = ant.base ? Math.hypot(last.i - ant.base.i, last.q - ant.base.q) : null;
+  $("iqCap").textContent = "I " + last.i + "  Q " + last.q + (moved === null ? "" : "  moved " + moved.toFixed(1));
+}
+function drawStrip(id, key, minSpan, color) {
+  const [g, w, h] = canvasCtx($(id)), pts = ant.samples.filter((s) => key === "idr" ? s.rails : s.iq);
+  if (pts.length < 2) return;
+  const tEnd = pts[pts.length - 1].t;
+  let lo = Infinity, hi = -Infinity;
+  for (const s of pts) { lo = Math.min(lo, s[key]); hi = Math.max(hi, s[key]); }
+  if (ant.base && key in ant.base) { lo = Math.min(lo, ant.base[key]); hi = Math.max(hi, ant.base[key]); }
+  if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan / 2; hi = m + minSpan / 2; }
+  const pad = 8, X = (t) => w - ((tEnd - t) >>> 0) / ANT_WINDOW_US * w, Y = (v) => h - pad - (v - lo) / (hi - lo) * (h - 2 * pad);
+  if (ant.base && key in ant.base) {
+    g.setLineDash([1, 3]); g.strokeStyle = css("--muted"); g.beginPath(); g.moveTo(0, Y(ant.base[key])); g.lineTo(w, Y(ant.base[key])); g.stroke(); g.setLineDash([]);
+  }
+  g.strokeStyle = css("--ink"); g.lineWidth = 1.25; g.beginPath();
+  pts.forEach((s, n) => (n ? g.lineTo : g.moveTo).call(g, X(s.t), Y(s[key]))); g.stroke();
+  const l = pts[pts.length - 1]; g.fillStyle = color; g.fillRect(X(l.t) - 6, Y(l[key]) - 3, 6, 6);
+  g.fillStyle = css("--muted"); g.font = "11px " + css("--mono");
+  g.fillText(hi.toFixed(key === "ph" ? 1 : 0), 6, 12); g.fillText(lo.toFixed(key === "ph" ? 1 : 0), 6, h - 4);
+}
+function drawAnt() {
+  if ($("scope").hidden) return;
+  const last = ant.samples[ant.samples.length - 1];
+  drawIQ();
+  const green = css("--green");
+  drawStrip("ampChart", "amp", 4, green); drawStrip("phChart", "ph", 4, green); drawStrip("iChart", "idr", 10, green);
+  if (!last) return;
+  const d = (v, b, u, p = 1) => v.toFixed(p) + u + (b === undefined ? "" : " (" + (v - b >= 0 ? "+" : "\u2212") + Math.abs(v - b).toFixed(p) + ")");
+  const B = ant.base || {};
+  $("ampVal").textContent = last.iq ? d(last.amp, B.amp, "") : "field off";
+  $("phVal").textContent = last.iq ? d(last.ph, B.ph, "\u00b0") : "field off";
+  $("iVal").textContent = last.rails ? d(last.idr, B.idr, " mA", 0) + (last.ilim ? " LIMIT" : "") : "no reading";
+  $("iVal").title = "VDD_DR " + last.vdr + " mV, VDD_TX " + last.vtx + " mV, regulator code " + last.regc.toString(16);
+}
+
+/* ---------- Activity comb ---------- */
+const comb = $("comb");
+for (let i = 0; i < 12; i++) comb.appendChild(document.createElement("i"));
+setInterval(() => {
+  const lit = eventsThisSecond ? Math.min(12, Math.ceil(Math.log2(eventsThisSecond + 1) * 1.5)) : 0;
+  [...comb.children].forEach((c, i) => c.classList.toggle("on", i < lit));
+  comb.title = eventsThisSecond + " events in the last second"; eventsThisSecond = 0;
+}, 1000);
+
+/* ---------- Wiring ---------- */
+$("connect").onclick = connect;
+$("arm").onclick = arm; $("disarm").onclick = disarm;
+$("ping").onclick = ping; $("bench").onclick = bench; $("updater").onclick = updater;
+$("saveLog").onclick = saveLog; $("clear").onclick = clearLog;
+$("pause").onclick = () => { paused = !paused; $("pause").textContent = paused ? "Resume" : "Pause"; setStatus(paused ? "Paused. New messages are still saved, just not shown." : "Watching."); };
+$("openLog").onclick = () => $("file").click();
+$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) openBytes(new Uint8Array(await f.arrayBuffer()), f.name); };
+document.querySelectorAll("input[name=trick]").forEach((r) => r.onchange = () => { $("delayField").hidden = r.value !== "delay" || !r.checked; });
+document.querySelectorAll("#show input[data-mask]").forEach((c) => c.onchange = async () => {
+  mask = 0; document.querySelectorAll("#show input[data-mask]").forEach((x) => { if (x.checked) mask |= +x.dataset.mask; });
+  if (dev) try { await request(T.SET_TRACE, maskBytes(liveMask()), T.TRACE_MASK); } catch (e) { setStatus(e.message); }
+});
+$("antWatch").onchange = $("antHold").onchange = $("antFine").onchange = $("antRate").onchange = async () => {
+  if (!$("antWatch").checked) ant.span = 6;
+  if (!dev) return;
+  try { await request(T.SET_TRACE, maskBytes(liveMask()), T.TRACE_MASK); await sendMonitor(); } catch (e) { setStatus(e.message); }
+};
+$("antBase").onclick = markEmpty; $("antForget").onclick = () => { ant.base = null; ant.span = 6; drawAnt(); };
+window.addEventListener("resize", () => drawAnt());
+if (navigator.usb) navigator.usb.addEventListener("disconnect", (e) => { if (e.device === dev) { dev = null; reading = false; setLive(false); setStatus("The reader was unplugged or restarted."); $("meta").textContent = "NOT CONNECTED"; } });
+const replay = new URLSearchParams(location.search).get("replay");
+if (replay) fetch(replay).then((r) => r.arrayBuffer()).then((b) => openBytes(new Uint8Array(b), replay));
+</script>
+</body>
+</html>

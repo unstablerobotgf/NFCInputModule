@@ -1,0 +1,198 @@
+# NFC Input Module firmware
+
+Embassy (Rust, async) firmware for the STM32U575CIU6 + ST25R300 module. It's a USB composite device: a CDC console for bring-up, a CCID smartcard reader, a DFU runtime interface that jumps to the ROM USB DFU bootloader, and a vendor diagnostics interface.
+
+## Build
+
+Pick the board revision with a feature. The two revisions differ only in the MCU pins.
+
+```
+cargo rev0     # original OSHPark V1: SPI1 PA1/PA6/PA7, NSS PB0, RST PB1, IRQ PA3, ~SLEEP PB5
+cargo rev2     # JLCPCB v8:          SPI1 PB3/PB4/PB5, NSS PB6, RST PB7, IRQ PA15, ~SLEEP PA10
+```
+
+These are aliases for `cargo build --release --features board-revN`. Building with no board feature, or with both, is a compile error. Pin maps live in `src/board.rs`.
+
+Crate versions are pinned on purpose, as a set that resolves together: embassy-stm32 0.6.0, embassy-usb 0.6.0 and embassy-sync 0.8.0.
+- embassy-usb 0.7 / embassy-sync 0.9 depend on a newer USB driver than embassy-stm32 0.6 does, so mixing them won't build.
+- Don't copy examples from embassy `main`. Its APIs have moved past this release set.
+
+## Flash
+
+| How | Command |
+|:--|:--|
+| With a probe (SWD on TP1/TP2 on rev0, J2 on rev2) | `cargo run --release --features board-rev2`, which runs `probe-rs run --chip STM32U575CIUx` |
+| Without a probe | Use the ROM USB DFU bootloader (next section) |
+
+## ROM bootloader (USB DFU, no ST-LINK)
+
+**Four ways in:**
+- Send a standard DFU_DETACH to interface 3, for example `dfu-util -e` or fwupd. See "USB interfaces" below.
+- Type `dfu` in the console.
+- Do a "1200 baud touch": open the port at 1200 baud, then drop DTR. For example, on Linux run `stty -F /dev/ttyACM0 1200`. On Windows, open and close the port at 1200 baud from pyserial.
+- Bridge JP2 (BOOT0) at power-up. This is the hardware fallback.
+
+**What happens:**
+1. The firmware writes a magic word to `.uninit` RAM and resets.
+2. On the next boot, `boot::check_and_jump()` runs before any clocks or peripherals are touched.
+3. It holds the ST25R300 in reset, so its IRQ line can't look like UART traffic to the ROM's interface probe.
+4. It jumps to the system memory at `0x0BF9_0000` (RM0456 Table 25, AN2606 Table 230).
+
+The ROM enumerates as "STM32 BOOTLOADER" (DFU, VID 0483 / PID DF11).
+
+**Flashing over DFU:**
+
+Flash a flat `.bin`, not the ELF. Over DFU, CubeProgrammer trips on the ELF's RAM-only `.bss` segment ("failed to download Sector[0]").
+
+```
+cargo rev0
+python tools/elf2bin.py target/thumbv8m.main-none-eabihf/release/nfc-input-module fw.bin
+STM32_Programmer_CLI -c port=usb1 -d fw.bin 0x08000000 -v -s 0x08000000
+```
+
+| Tool | Command | Windows driver |
+|:--|:--|:--|
+| STM32CubeProgrammer | as above | Installs its own (WinUSB) |
+| dfu-util | `dfu-util -a 0 -s 0x08000000:leave -D fw.bin` | Bind WinUSB with Zadig first |
+
+`-s` starts the app with a jump, not a reset, so VTOR still points at the ROM. cortex-m-rt's `set-vtor` and `set-sp` features fix that; without them the app hangs at its first interrupt and never enumerates.
+
+**Verified on rev0 hardware (2026-12-23):**
+- Option bytes: RDP level 0, TZEN = 0, nSWBOOT0 = 1 (BOOT0 from the pin).
+- The `dfu` command reaches the ROM DFU device in under a second; `-s` brings the app back.
+- Starting from DFU and a clean power-on both enumerate as COM ports.
+
+## Console
+
+The CDC ACM port is 115200 or anything else; the baud rate is ignored except for the 1200 touch. Type `help` for the list:
+
+**Auto-poll owns the RF at boot** (it feeds CCID), so the RF commands refuse to run until you type `poll off`. `status`, `rd` and `dump` always work.
+
+| Command | Does |
+|:--|:--|
+| `poll on` / `poll off` | Card auto-poll for CCID. Off drops the card and hands the RF to the commands below |
+| `init` | Resets and brings up the ST25R300. Prints IC_ID (expect 0xB0 to 0xB7), STATUS1 and the regulator setting |
+| `status` | OPERATION, STATUS1 (osc_ok / agd_ok) and IC_ID |
+| `field on` / `field off` | Switches the RF field (with collision avoidance) and sets NFC-A 106 mode |
+| `reqa`, `wupa` | Sends the 7-bit short frame and prints ATQA |
+| `uid` | WUPA plus the single-card cascade. Prints UID and SAK |
+| `rats` | WUPA, select, RATS. Opens an ISO-DEP session and decodes the ATS |
+| `apdu <hex>` | One APDU in the open session (spaces between bytes allowed) |
+| `getversion` | DESFire GetVersion, decoded |
+| `deselect` | S(DESELECT), ends the session |
+| `rd`, `wr`, `dump` | Raw register access. `dump` skips the clear-on-read IRQ registers |
+| `board`, `sleep`, `dfu`, `reset` | Board info, the laptop ~SLEEP line, the bootloader jump, and a plain reset |
+
+**If `init` fails with `OscNotReady`,** it tells you which bit is low:
+- `agd_ok` low on rev0 means the AGD rework (cut plus caps) isn't done.
+- `osc_ok` low points at the 27.12 MHz crystal.
+
+## CCID smartcard reader
+
+Interface 2 is a USB CCID reader. Windows binds its inbox `usbccid` driver (no INF), and the reader shows up in PC/SC as "Sierpinski Systems NFC Input Module CCID 0" (manufacturer string + CCID interface string). The CCID class in `src/ccid_class.rs` is ported from embassy-usb 0.7 because the published embassy-stm32 0.6 still implements embassy-usb-driver 0.2. Delete it and switch to `embassy_usb::class::ccid` once embassy-stm32 moves on.
+
+- **Exchange level is short APDU** (dwFeatures 0x000204BA, max message 271 bytes), modelled on the uTrust 3720 and OMNIKEY 5022 descriptors.
+- **The poller** (`src/reader.rs`) runs every 250 ms. With no card, the field is on for about 7 ms per round. An ISO-DEP card is checked with R(NAK) (it answers R(ACK)); a storage card is checked with HLTA + WUPA + re-select. Two misses in a row count as removal.
+- **ATR per PC/SC Part 3:** `3B 8n 80 01 <ATS historical bytes> TCK` for ISO-DEP cards, and `3B 8F 80 01 80 4F 0C A0 00 00 03 06 03 NN NN 00 00 00 00 TCK` for storage cards (NN NN from SAK: 0001 Classic 1K, 0002 4K, 0026 Mini, 0003 Ultralight/NTAG).
+- **Pseudo-APDUs handled by the reader:** `FF CA 00 00` (UID), `FF CA 01 00` (ATS historical bytes), `FF B0 00 <page> <Le>` (Type 2 READ, storage cards only). No UPDATE BINARY yet.
+- **IccPowerOn after commands field-cycles the card**, so a host reset really resets it.
+- **Commands taking over a second** (S(WTX)) send a time-extension message every second.
+
+**Verified on rev0 (2026-12-23)** with pyscard through Windows PC/SC on a DESFire EV3:
+
+```
+ATR: 3B 81 80 01 80 80
+GET DATA UID: 04 xx xx xx xx xx xx  SW 9000
+GetVersion: 04 01 01 33 00 1A 05 / 04 01 01 03 00 1A 05 / 04 xx xx xx xx xx xx (UID) xx xx xx xx xx (batch) xx xx (week, year)  SW 9100
+```
+
+## USB interfaces
+
+| If | Class | Name | Endpoints | Host driver |
+|:--|:--|:--|:--|:--|
+| 0, 1 | CDC ACM | NFC Input Module | int 0x81, bulk 0x01 / 0x82 | usbser (Windows), cdc_acm (Linux) |
+| 2 | CCID | NFC Input Module CCID | bulk 0x02 / 0x83, int 0x84 | inbox usbccid (Windows), pcsc-lite ccid (Linux) |
+| 3 | DFU runtime (FE/01/01) | NFC Input Module Firmware Update | none, EP0 only | WinUSB via MS OS 2.0 (Windows), libusb |
+| 4 | Vendor (FF/00/00) | NFC Input Module Diagnostics | bulk 0x03 / 0x85 | WinUSB via MS OS 2.0 (Windows), libusb, WebUSB |
+
+- **All five IN endpoints are in use** (the OTG_FS core has EP1 to EP5), so a new function has to share one.
+- **MS OS 2.0:** vendor code 0x01. Each WinUSB function has its own DeviceInterfaceGUID (DFU `{906E64DD-BCC0-475B-9B2B-6E073D1B5740}`, diagnostics `{E4FD66D1-881D-4545-B88A-EA0A3FB2693D}`). The set is 338 bytes, so its buffer is 512.
+- **WebUSB:** platform capability with vendor code 0x02 and no landing page.
+- **DFU runtime:** WillDetach, so the firmware reboots into the ROM 50 ms after DETACH and doesn't wait for a bus reset. GETSTATUS and GETSTATE answer appIDLE / appDETACH.
+- **Diagnostics** speaks the framed protocol below.
+- **bcdDevice** is the firmware version (0x0020 = 0.2.0), which fwupd reports.
+- **Limits:** five interfaces and six handlers are raised in `.cargo/config.toml` (embassy-usb defaults to four of each). The control buffer is 128 bytes, because embassy-usb builds string descriptors in it and "NFC Input Module Firmware Update" needs 66.
+- **Linux, untested:** non-root access to interfaces 3 and 4 needs a udev rule such as `SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", TAG+="uaccess"`.
+
+Verified on rev0 under Windows: every interface binds its driver with its own name in Device Manager; the 1, 13, 63 and 64 byte loopbacks match; DETACH reaches 0483:DF11 in 0.43 s.
+
+## Diagnostics protocol (interface 4, v0)
+
+Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are queued in an 8 KB pipe; a full pipe drops events and reports the count (0xAE) instead of blocking the reader. Host tool: `python tools/diag.py info | ping [n] | bench [ms] | trace [mask] [secs]`.
+
+| Type | Direction | Payload |
+|:--|:--|:--|
+| 0x01 PING / 0x81 PONG | host / reply | echoed bytes |
+| 0x02 GET_INFO / 0x82 INFO | host / reply | protocol, trace mask u32, uptime us u64, version NUL board |
+| 0x03 SET_TRACE / 0x83 | host / reply | mask u32: 1 RF frames, 2 field, 4 card in/out, 8 CCID |
+| 0x04 STREAM_TEST / 0xAF, 0x84 | host / reply | ms u16; then 60-byte frames, then frames u32 + elapsed us u32 |
+| 0x05 SET_FAULT / 0x85 | host / reply | drop_rx, bad_crc, flip_tx (odds per 256, 255 = always), delay us u16, injections u16 (0 off, 0xFFFF forever); empty reads back |
+| 0x8F ERROR | reply | command type, code (1 unknown, 2 bad length) |
+| 0xA0 PCD_TX | event | t us u32, bits u16, flags (1 parity, 2 CRC), bytes before the chip adds CRC |
+| 0xA1 PICC_RX | event | t, code (0 ok, 1 timeout, 2 no response, 3 collision, 4 RX error, 5 overflow, 6 external field), detail, bytes incl. CRC |
+| 0xA2 FIELD / 0xA3 CARD | event | t, on; t, present, SAK, UID |
+| 0xA5 FAULT | event | t, kind (1 bit flipped: byte, bit; 2 CRC inverted; 3 TX delayed; 4 reply dropped) |
+| 0xA4 CCID | event | t, dir (0 host to reader), type, slot, seq, 3 header bytes, length u16, first 64 data bytes |
+
+Measured on rev0 (Windows, WinUSB): ping median 0.17 ms; `bench` 658 kB/s with 30,696 of 30,696 frames in order. A full RATS / GET DATA / DESELECT session traced by the reader matched the scope's decode of the air byte for byte.
+
+**Timestamps run about 0.76% fast:** the core clock is untrimmed MSIS (no MCU crystal), measured against the scope over 5 to 27 ms intervals. RF timing is unaffected, since the ST25R300 times frames from its own crystal.
+
+**Fault injection** (`diag.py fault crc=always count=1`, `fault off`) acts in `transceive_fwt`, on whatever is talking to the card, CCID polling included. A TX delay applies to every frame while armed; the other faults each spend one injection. Verified on rev0 with a JCOP4:
+- **bad CRC:** the SELECT went out with `4c b4` instead of `b3 4b`; the scope decoded CRC BAD and the card stayed silent.
+- **dropped reply:** the card's ATQA arrived (RXS, RXE), and the reader reported no response.
+- **bit flip:** WUPA `52` went out as `72`, and the card ignored it.
+
+## Web page (`tools/web/index.html`)
+
+A single-file WebUSB page in the Sierpinski Systems house style. It shows the reader and the card as two lanes of a conversation, the computer's smart card requests between them, the card on the reader, the tricks, ping and speed test, and a button that restarts the reader into the updater.
+
+- **Open it** in Chrome or Edge, from `http://localhost` (for example `python -m http.server` in `tools/web`). Opening it as a file should also work (assumed: Chrome treats `file:` as a secure context).
+- **One program at a time:** Windows lets only one program open interface 4, so close `diag.py` while the page is connected.
+- **Logs:** Save log writes the raw frame stream (`.nfcdiag`), the same format as `diag.py record`. Open log, or `?replay=file.nfcdiag` on a served page, replays one.
+- **Sync:** after connecting, the page pings with a random 8-byte nonce and drops everything before the matching PONG, so a stream left mid-frame by an earlier program can't misalign it.
+- **Verified:** a recorded PC/SC session replays and renders, and the card panel learns the UID, kind and ATS text from the anticollision. **Not yet verified:** connecting live over WebUSB, which needs a person to pick the device in Chrome's chooser.
+
+## Scope tools (`tools/scope/`)
+
+For a Rigol DHO802 on USB (WinUSB bound with Zadig, pyvisa + pyvisa-py) and a sense coil near the antenna:
+- `scope.py arm` arms a 25 Mpt single capture on the field-on edge; `scope.py fetch out.npy` reads it back (about 5 s).
+- `sniff.py out.npy <dt> <x0>` decodes ISO 14443-A from the air: Modified Miller reader frames, 847 kHz Manchester card replies, parity, CRC_A and BCC.
+- `send_console.py` sends console lines to the console port (`NFC_PORT`, default COM31). Run `poll off` before arming, or the polling field triggers it at once.
+
+## Crash recorder
+
+A panic or HardFault writes its message (or PC, LR, CFSR, HFSR, BFAR, MMFAR) to `0x2008_0000` in SRAM3, then reboots into the ROM DFU bootloader. So a crash shows up as "STM32 BOOTLOADER" instead of a silent hang.
+
+- The ROM only uses RAM up to `0x2000_3FFF`, so the record survives. Start the app with `-s` (no power cycle), and the next console connection prints it once.
+- After a crash, ST25R300 auto-init is skipped, so a fault in bring-up can't loop the board through DFU. Use `init` by hand.
+
+## USB serial number
+
+The serial is the chip UID (`embassy_stm32::uid::uid_hex()`). An earlier build used the board name, "rev0 (V1, OSHPark)", and Windows failed the device with Code 10 (STATUS_NO_SUCH_DEVICE). Switching to the UID fixed it. The comma is the likely reason, but that's by elimination: the comma alone was never tested.
+
+## Sources
+
+- **ST25R300:** DS14655 Rev 2, plus ST's RFAL for ST25R300/500 (github.com/stm32duino/ST25R500). The analog config tables in `src/st25r300.rs` were evaluated numerically from `rfal_rfst25r500_analogConfigTbl.h`.
+  - RFAL's `PROTOCOL_rx_rate_*` macros and `NRT_GPT_CONF_gptc_etx` are wrong against the datasheet, so they're not used here.
+- **NRT is set more generously than RFAL's** (302 µs instead of about 165 µs). REQA/ATQA timing is fixed, so the margin costs nothing.
+- **The VID:PID is the pid.codes test pair 1209:0001.** Pick a real one before handing out more than the two hand-built boards.
+
+## Next
+
+- Fault injection and behaviour switches over the diagnostics interface.
+- An fwupd quirk tying 1209:0001 to the ROM's 0483:DF11, tested on Linux.
+- Diagnostics throughput (658 kB/s now; full-speed bulk allows about 1 MB/s) and trimming MSIS against HSI48 so timestamps are accurate.
+- ISO-DEP error recovery (R(NAK) retransmission) and RX FIFO refill, which would allow FSD 256.
+- Collision resolution in the NFC-A cascade.
+- Low-power handling on ~SLEEP (pause polling).
