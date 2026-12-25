@@ -85,6 +85,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); width: 16p
 .btn.solid { background: var(--ink); color: var(--sheet); }
 .btn:disabled { opacity: .4; cursor: default; }
 .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.field.wide { grid-template-columns: 1fr; gap: 4px; }
+.field.wide textarea { border: 1px solid var(--ink); background: var(--sheet); padding: 4px 6px; width: 100%; font: inherit; resize: vertical; }
+.field input.mono { font-family: var(--mono); }
 .armed { margin-top: 10px; padding: 6px 8px; border: 2px solid var(--green); background: var(--green-18); font-size: 14px; }
 
 /* Conversation: reader lane, time spine, card lane */
@@ -208,6 +211,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); width: 16p
         <label class="check"><input type="checkbox" data-mask="4" checked> Cards arriving and leaving</label>
         <label class="check"><input type="checkbox" data-mask="8" checked> Computer requests</label>
         <label class="check"><input type="checkbox" data-mask="16" checked> Tricks</label>
+        <label class="check"><input type="checkbox" data-mask="128" checked> Pretend card messages</label>
         <label class="check"><input type="checkbox" id="hidePresence" checked> Fold the "still there?" checks</label>
       </div>
     </section>
@@ -222,6 +226,19 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); width: 16p
           <select id="antRate"><option value="20">About 50</option><option value="50">20</option><option value="100">10</option></select></div>
         <div class="btns"><button class="btn" id="antBase" disabled>Mark as empty</button><button class="btn" id="antForget" disabled>Forget</button></div>
         <p class="note">Mark as empty with nothing near the coil. Hands, cards and metal then show as distance from that point.</p>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="ceSlug">
+      <div class="slug" id="ceSlug">PRETEND CARD</div>
+      <div class="inner">
+        <label class="check"><input type="checkbox" id="ceOn" disabled> Act as a card (stops reading cards)</label>
+        <div class="field"><span>UID, 4 or 7 bytes</span><input id="ceUid" class="mono" maxlength="20" value="084E4643" spellcheck="false"></div>
+        <div class="field"><span>The tag holds</span>
+          <select id="ceKind"><option value="0">Text</option><option value="1">A link</option></select></div>
+        <div class="field wide"><textarea id="ceBody" rows="2" maxlength="133">Hello from the NFC Input Module</textarea></div>
+        <div class="btns"><button class="btn solid" id="ceSave" disabled>Save card</button></div>
+        <p class="note" id="ceOut">Text up to 119 bytes. Links up to 121 after https://www. Phones offer to open links.</p>
       </div>
     </section>
 
@@ -283,9 +300,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); width: 16p
 <script>
 "use strict";
 const VID = 0x1209, PID = 0x0001, IFACE = 4, DFU_IFACE = 3;
-const T = { PING: 0x01, GET_INFO: 0x02, SET_TRACE: 0x03, STREAM_TEST: 0x04, SET_FAULT: 0x05, SET_MONITOR: 0x06,
-  PONG: 0x81, INFO: 0x82, TRACE_MASK: 0x83, STREAM_DONE: 0x84, FAULT_STATE: 0x85, MONITOR_STATE: 0x86, ERROR: 0x8f,
-  PCD_TX: 0xa0, PICC_RX: 0xa1, FIELD: 0xa2, CARD: 0xa3, CCID: 0xa4, FAULT: 0xa5, ANTENNA: 0xa6, DROPPED: 0xae, STREAM: 0xaf };
+const T = { PING: 0x01, GET_INFO: 0x02, SET_TRACE: 0x03, STREAM_TEST: 0x04, SET_FAULT: 0x05, SET_MONITOR: 0x06, SET_CE: 0x08,
+  PONG: 0x81, INFO: 0x82, TRACE_MASK: 0x83, STREAM_DONE: 0x84, FAULT_STATE: 0x85, MONITOR_STATE: 0x86, CE_STATE: 0x88, ERROR: 0x8f,
+  PCD_TX: 0xa0, PICC_RX: 0xa1, FIELD: 0xa2, CARD: 0xa3, CCID: 0xa4, FAULT: 0xa5, ANTENNA: 0xa6, CE: 0xa8, DROPPED: 0xae, STREAM: 0xaf };
 const ANT_MASK = 0x20;
 const $ = (id) => document.getElementById(id);
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(" ");
@@ -465,6 +482,21 @@ function handle(k, p) {
     tr.innerHTML = '<i class="hazard"></i><b>TRICK</b><span></span>'; tr.querySelector("span").textContent = kinds[p[4]] || "Trick " + p[4];
     d.appendChild(tr); add(d);
     if (dev) request(T.SET_FAULT, new Uint8Array(0), T.FAULT_STATE).then(showFault, () => {});
+  } else if (k === T.CE) {
+    // Pretend card: the other reader sits in the reader lane, we answer in the card lane.
+    const t = u32(p, 0), dir = p[4], v = p[5], b = p.slice(6);
+    if (dir === 0 || dir === 1) {
+      const bi = b.length ? blockInfo(b) : null;
+      let name = bi ? bi.kind + "-block" : "frame", what = "";
+      if (bi && bi.kind === "I") what = dir === 0 ? apduName(bi.data) : swName(bi.data);
+      else if ((b[0] & 0xf6) === 0xb2) name = "R(NAK)"; else if ((b[0] & 0xf6) === 0xa2) name = "R(ACK)";
+      if ($("hidePresence").checked && isPresence(name)) return;
+      add(row(dir === 0 ? "pcd" : "picc", t, (dir === 0 ? "Other reader: " : "We answer: ") + name, what, b, 0, ""));
+    } else if (dir === 2 && v === 6) {
+      add(mark("<b>Another reader picked our pretend card</b><span>" + fmt(t) + " ms</span>"));
+    } else if (dir === 4) {
+      add(mark("<b>Garbled message from the other reader</b><span>status " + v.toString(16) + "</span>"));
+    }
   } else if (k === T.DROPPED) {
     dropped += u32(p, 4);
     add(mark("<b>" + u32(p, 4) + " events lost</b><span>the reader was faster than this page</span>"));
@@ -513,7 +545,8 @@ function resolveWaiter(k, p) {
   const i = waiters.findIndex((w) => w.want === k || (k === T.ERROR && w.cmd === p[0]));
   if (i < 0) return false;
   const w = waiters.splice(i, 1)[0];
-  k === T.ERROR ? w.reject(new Error("the reader rejected command " + p[0] + " (code " + p[1] + ")")) : w.resolve(p);
+  const why = p.length > 2 ? ": " + new TextDecoder().decode(p.slice(2)) : " (code " + p[1] + ")";
+  k === T.ERROR ? w.reject(new Error("The reader said no" + why)) : w.resolve(p);
   return true;
 }
 
@@ -563,6 +596,7 @@ async function connect() {
     await request(T.SET_TRACE, maskBytes(liveMask()), T.TRACE_MASK);
     await sendMonitor();
     showFault(await request(T.SET_FAULT, new Uint8Array(0), T.FAULT_STATE));
+    showCe(await request(T.SET_CE, new Uint8Array(0), T.CE_STATE));
     setLive(true); setStatus("Watching. Put a card on the reader or use it from the computer.");
   } catch (e) { setStatus("Could not connect: " + e.message); if (dev) await disconnect(); }
 }
@@ -576,7 +610,7 @@ async function disconnect() {
 function setLive(on) {
   $("tab").classList.toggle("live", on); $("tabText").textContent = on ? "LIVE" : "IDLE";
   $("connect").textContent = on ? "Disconnect" : "Connect reader";
-  for (const id of ["arm", "disarm", "ping", "bench", "updater", "pause", "antBase", "antForget"]) $(id).disabled = !on;
+  for (const id of ["arm", "disarm", "ping", "bench", "updater", "pause", "antBase", "antForget", "ceOn", "ceSave"]) $(id).disabled = !on;
   $("saveLog").disabled = recorded.length === 0 && !on;
 }
 
@@ -594,6 +628,26 @@ async function arm() {
   try { showFault(await request(T.SET_FAULT, p, T.FAULT_STATE)); } catch (e) { setStatus(e.message); }
 }
 async function disarm() { try { showFault(await request(T.SET_FAULT, new Uint8Array(7), T.FAULT_STATE)); } catch (e) { setStatus(e.message); } }
+
+/* ---------- Pretend card ---------- */
+function showCe(p) {
+  const uid = p.slice(2, 2 + p[1]), body = new TextDecoder().decode(p.slice(18));
+  $("ceOn").checked = !!p[0]; $("ceUid").value = hex(uid).replace(/ /g, "").toUpperCase();
+  $("ceKind").value = String(p[9]); $("ceBody").value = body;
+  $("ceOut").textContent = (p[0] ? "On. " : "Off. ") + u32(p, 10) + " sessions, " + u32(p, 14) + " messages answered.";
+}
+async function saveCe(onlyToggle) {
+  const on = $("ceOn").checked ? 1 : 0;
+  let payload = new Uint8Array([on]);
+  if (!onlyToggle) {
+    const h = $("ceUid").value.replace(/[\s:]/g, "");
+    if (!/^([0-9a-fA-F]{8}|[0-9a-fA-F]{14})$/.test(h)) { $("ceOut").textContent = "The UID needs 8 or 14 hex digits."; return; }
+    const uid = h.match(/../g).map((x) => parseInt(x, 16)), body = new TextEncoder().encode($("ceBody").value);
+    payload = new Uint8Array(10 + body.length);
+    payload.set([on, uid.length, ...uid], 0); payload[9] = +$("ceKind").value; payload.set(body, 10);
+  }
+  try { showCe(await request(T.SET_CE, payload, T.CE_STATE)); } catch (e) { $("ceOut").textContent = e.message + "."; }
+}
 
 /* ---------- Tools ---------- */
 async function ping() {
@@ -764,6 +818,7 @@ $("antWatch").onchange = $("antHold").onchange = $("antFine").onchange = $("antR
   if (!dev) return;
   try { await request(T.SET_TRACE, maskBytes(liveMask()), T.TRACE_MASK); await sendMonitor(); } catch (e) { setStatus(e.message); }
 };
+$("ceOn").onchange = () => saveCe(true); $("ceSave").onclick = () => saveCe(false);
 $("antBase").onclick = markEmpty; $("antForget").onclick = () => { ant.base = null; ant.span = 6; drawAnt(); };
 window.addEventListener("resize", () => drawAnt());
 if (navigator.usb) navigator.usb.addEventListener("disconnect", (e) => { if (e.device === dev) { dev = null; reading = false; setLive(false); setStatus("The reader was unplugged or restarted."); $("meta").textContent = "NOT CONNECTED"; } });

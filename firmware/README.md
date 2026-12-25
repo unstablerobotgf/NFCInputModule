@@ -88,7 +88,7 @@ The CDC ACM port is 115200 or anything else; the baud rate is ignored except for
 |:--|:--|
 | `poll on` / `poll off` | Card auto-poll for CCID. Off drops the card and hands the RF to the commands below |
 | `wu [on\|off]`, `wu diff <n> [q]`, `wu period <code>`, `wu avg <code>` | Wake-up between polls (works with auto-poll on); no arguments = settings, counters and live readings |
-| `ce [on\|off]`, `ce uid <8 hex>` | Card emulation: answer another reader as an NDEF tag (auto-poll steps aside); no arguments = state, counters and IRQs seen |
+| `ce [on\|off]`, `ce uid <hex>`, `ce text <words>`, `ce url <link>` | Card emulation: answer another reader as an NDEF tag (auto-poll steps aside). UID 4 or 7 bytes; text up to 119 bytes, links up to 121 after their prefix. No arguments = settings, state, counters and IRQs seen |
 | `init` | Resets and brings up the ST25R300. Prints IC_ID (expect 0xB0 to 0xB7), STATUS1 and the regulator setting |
 | `status` | OPERATION, STATUS1 (osc_ok / agd_ok) and IC_ID |
 | `field on` / `field off` | Switches the RF field (with collision avoidance) and sets NFC-A 106 mode |
@@ -157,6 +157,7 @@ Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are que
 | 0x05 SET_FAULT / 0x85 | host / reply | drop_rx, bad_crc, flip_tx (odds per 256, 255 = always), delay us u16, injections u16 (0 off, 0xFFFF forever); empty reads back |
 | 0x06 SET_MONITOR / 0x86 | host / reply | period ms u16 (0 off), flags (1 hold the field on, 2 fine I/Q), afe_gain_td (0xFF leave); reply period, flags |
 | 0x07 SET_WAKEUP / 0x87 | host / reply | enabled, wut code, i_diff, q_diff, aaw code, flags (1 IRQ every measurement, 2 no auto recalibration); empty = read back; reply adds active, wakes u32, wakes with no card u32, full calibrations u32 |
+| 0x08 SET_CE / 0x88 | host / reply | [enabled], or enabled, uid len, uid (7 bytes, zero padded), kind (0 text, 1 URI), UTF-8 text or whole URI; empty = read back; reply: enabled, uid len, uid 7, kind, sessions u32, APDUs u32, text or URI. A rejected value answers ERROR code 3 with the reason as text |
 | 0x8F ERROR | reply | command type, code (1 unknown, 2 bad length) |
 | 0xA0 PCD_TX | event | t us u32, bits u16, flags (1 parity, 2 CRC), bytes before the chip adds CRC |
 | 0xA1 PICC_RX | event | t, code (0 ok, 1 timeout, 2 no response, 3 collision, 4 RX error, 5 overflow, 6 external field), detail, bytes incl. CRC |
@@ -192,7 +193,7 @@ A single-file WebUSB page in the Sierpinski Systems house style. It shows the re
 
 ## Card emulation (`ce on`)
 
-The module answers another reader as an ISO-DEP card (UID `08 4E 46 43`, SAK 0x20) holding one NFC Forum Type 4 NDEF text record. The ST25R300 does anticollision and RATS from CE memory (0x58) by itself; `reader/emulate.rs` handles I-blocks, R-blocks and the Type 4 APDUs. Load modulation switches the driver impedance (CE_TX_MOD1 0xF0: high-Z while modulated), with no extra parts.
+The module answers another reader as an ISO-DEP card (default UID `08 4E 46 43`, SAK 0x20) holding one NFC Forum Type 4 NDEF record: text, or a link that phones offer to open. Set them with `ce uid/text/url`, `diag.py ce uid=... text=... url=...` or the web page's Pretend card box. Settings live in RAM, so a reboot brings back the defaults; any change restarts card emulation, so a reader on the coil sees the new card at once. A 7-byte UID sets ATQA 0x44 and the chip's double-size anticollision (CE_CONFIG2 nfc_id). The ST25R300 does anticollision and RATS from CE memory (0x58) by itself; `reader/emulate.rs` handles I-blocks, R-blocks and the Type 4 APDUs. Load modulation switches the driver impedance (CE_TX_MOD1 0xF0: high-Z while modulated), with no extra parts.
 
 - With no field, CE waits in power-down (ce_en only). On every I_eon the host must confirm with en + rx_en, then Clear FIFO and Unmask Receive Data (0x72). Leaving rx_en on all the time left the receiver deaf (field IRQs fire, receive start never does).
 - A failed SELECT keeps the current selection: Windows probes other AIDs as soon as a card appears, so tests should connect with SCARD_SHARE_EXCLUSIVE.
@@ -227,7 +228,7 @@ The serial is the chip UID (`embassy_stm32::uid::uid_hex()`). An earlier build u
 
 ## Next
 
-- Card emulation: a settable NDEF record (URL), the web page, and recording the reader's I/Q to CE memory.
+- Card emulation: keep the settings in flash, and record the reader's I/Q to CE memory.
 - Wake-up: measure idle current, decide whether to turn it on by default, test warm-up drift (cold start vs minutes of field-on), and add it to the web page.
 - Self-test at boot: every rail against its datasheet window, reported on the console and the diagnostics pipe.
 - An fwupd quirk tying 1209:0001 to the ROM's 0483:DF11, tested on Linux.

@@ -34,7 +34,9 @@ pub const HELP: &str = "poll on|off      card auto-poll for CCID (on at boot); o
                         wu period <code> wake-up timer: 0 12.5 ms, 4 100 ms, 7 200 ms, 0xC 500 ms, 0xE 1 s\r\n\
                         wu avg <code>    auto-average weight: 0 4, 3 32, 5 64, 7 128\r\n\
                         ce [on|off]      card emulation: answer another reader as an NDEF tag; no args = status\r\n\
-                        ce uid <8 hex>   4-byte UID to emulate\r\n";
+                        ce uid <hex>     UID to emulate, 4 or 7 bytes\r\n\
+                        ce text <words>  the tag holds this text (119 bytes at most)\r\n\
+                        ce url <link>    the tag holds this link instead (phones offer to open it)\r\n";
 
 fn hex(s: &str) -> Option<u8> {
     u8::from_str_radix(s.trim_start_matches("0x"), 16).ok()
@@ -69,7 +71,8 @@ impl core::fmt::Debug for DebugErr {
     }
 }
 
-pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
+/// `raw` is everything after the command word, for arguments with spaces.
+pub async fn run(cmd: &str, args: &[&str], raw: &str, out: &mut String<512>) {
     let mut guard = NFC.lock().await;
     let Some(chip) = guard.as_mut() else {
         let _ = out.push_str("NFC task not ready yet\r\n");
@@ -104,7 +107,7 @@ pub async fn run(cmd: &str, args: &[&str], out: &mut String<512>) {
     }
     match (cmd, args) {
         ("wu", _) => wu(chip, args, out).await,
-        ("ce", _) => ce(chip, args, out).await,
+        ("ce", _) => ce(chip, args, raw, out).await,
         ("init", _) => match chip.init().await {
             Ok(i) => {
                 let _ = write!(out, "IC_ID {:#04x} STATUS1 {:#04x} regc {:#04x}\r\n", i.ic_id, i.status1, i.regc);
@@ -549,21 +552,51 @@ async fn wu(chip: &mut crate::st25r300::St25r300, args: &[&str], out: &mut Strin
     }
 }
 
-async fn ce(chip: &mut crate::st25r300::St25r300, args: &[&str], out: &mut String<512>) {
-    use crate::reader::emulate as em;
+async fn ce(chip: &mut crate::st25r300::St25r300, args: &[&str], raw: &str, out: &mut String<512>) {
+    use crate::reader::emulate::{self as em, Kind, Settings};
     use core::sync::atomic::Ordering::Relaxed;
-    match args {
-        [] => {}
-        ["on"] => em::ENABLED.store(true, Relaxed),
-        ["off"] => em::ENABLED.store(false, Relaxed),
-        ["uid", h] if h.len() == 8 && u32::from_str_radix(h, 16).is_ok() => em::UID.store(u32::from_str_radix(h, 16).unwrap(), Relaxed),
+    let cur = em::settings();
+    let rest = |word: &str| raw[word.len()..].trim_start_matches(|c: char| c.is_ascii_whitespace());
+    let new = match args {
+        [] => None,
+        ["on"] => {
+            em::ENABLED.store(true, Relaxed);
+            None
+        }
+        ["off"] => {
+            em::ENABLED.store(false, Relaxed);
+            None
+        }
+        ["uid", h @ ..] => {
+            let mut b = [0u8; 7];
+            Some(match parse_hex(h, &mut b) {
+                Some(n) => Settings::new(&b[..n], cur.kind, cur.body()),
+                None => Err("UID must be 4 or 7 hex bytes"),
+            })
+        }
+        ["text", ..] => Some(Settings::new(cur.uid(), Kind::Text, rest("text").as_bytes())),
+        ["url" | "link", ..] if args.len() == 2 => Some(Settings::new(cur.uid(), Kind::Uri, args[1].as_bytes())),
         _ => {
-            let _ = out.push_str("usage: ce [on|off] | ce uid <8 hex digits>\r\n");
+            let _ = out.push_str("usage: ce [on|off] | ce uid <8 or 14 hex> | ce text <words> | ce url <link>\r\n");
             return;
         }
+    };
+    match new {
+        Some(Ok(s)) => em::set(s),
+        Some(Err(e)) => {
+            let _ = write!(out, "not changed: {e}\r\n");
+            return;
+        }
+        None => {}
     }
+    let s = em::settings();
     let on = em::ENABLED.load(Relaxed);
-    let _ = write!(out, "card emulation {}: UID {:08x}, {} sessions, {} APDUs", if on { "on" } else { "off" }, em::UID.load(Relaxed), em::SESSIONS.load(Relaxed), em::APDUS.load(Relaxed));
+    let _ = write!(out, "card emulation {}: UID ", if on { "on" } else { "off" });
+    for b in s.uid() {
+        let _ = write!(out, "{b:02x}");
+    }
+    let body = core::str::from_utf8(s.body()).unwrap_or("?");
+    let _ = write!(out, ", {} \"{}\", {} sessions, {} APDUs", if s.kind == Kind::Text { "text" } else { "link" }, body, em::SESSIONS.load(Relaxed), em::APDUS.load(Relaxed));
     if chip.ce_active() {
         let s = chip.ce_state().await;
         let s1 = chip.read_reg(crate::st25r300::reg::STATUS1).await;

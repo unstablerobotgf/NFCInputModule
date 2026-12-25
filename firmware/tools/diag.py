@@ -18,13 +18,16 @@ Frames both ways: [type u8][flags u8][len u16 LE][payload]. Needs pyusb plus a l
   diag.py wake [on|off] [diff=N] [period=N] [avg=N] [every] [norecal] [secs=N | watch]
                                low-power card detection: set it up, then show WAKE, card and field events;
                                'every' reports each measurement; no options = show the settings only
+  diag.py ce [on|off] [uid=HEX] [text=WORDS | url=LINK]
+                               card emulation: the UID (4 or 7 bytes) and the NDEF record the tag holds;
+                               quote text with spaces; no options = show the settings only
 """
 import math, struct, sys, time
 import usb.core, usb.util
 
 VID, PID, IFACE = 0x1209, 0x0001, 4
-PING, GET_INFO, SET_TRACE, STREAM_TEST, SET_FAULT, SET_MONITOR, SET_WAKEUP = 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07
-PONG, INFO, TRACE_MASK, STREAM_DONE, FAULT_STATE, MONITOR_STATE, WAKEUP_STATE, ERROR = 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x8F
+PING, GET_INFO, SET_TRACE, STREAM_TEST, SET_FAULT, SET_MONITOR, SET_WAKEUP, SET_CE = 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08
+PONG, INFO, TRACE_MASK, STREAM_DONE, FAULT_STATE, MONITOR_STATE, WAKEUP_STATE, CE_STATE, ERROR = 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x8F
 PCD_TX, PICC_RX, FIELD, CARD, CCID, FAULT, ANTENNA, WAKE, CE, DROPPED, STREAM = 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8, 0xAE, 0xAF
 CE_STATES = {0: 'power off', 1: 'idle', 2: 'ready', 3: 'ready', 5: 'active', 6: 'card emu 4A', 9: 'sleep', 0xA: 'ready*', 0xB: 'ready*', 0xD: 'active*', 0xF: 'CE-F'}
 FAULT_KINDS = {1: 'flipped byte {a} bit {b}', 2: 'CRC inverted', 3: 'TX delayed', 4: 'reply dropped'}
@@ -78,7 +81,8 @@ class Diag:
             if k == want:
                 return p
             if k == ERROR:
-                raise RuntimeError(f'device error: command {p[0]:#04x} code {p[1]}')
+                why = f': {p[2:].decode(errors="replace")}' if len(p) > 2 else ''
+                raise RuntimeError(f'device error: command {p[0]:#04x} code {p[1]}{why}')
         raise TimeoutError(f'no reply to {kind:#04x}')
 
 
@@ -247,6 +251,22 @@ def main(argv):
                 pass
             finally:
                 d.send(SET_TRACE, struct.pack('<I', 0))
+    elif cmd == 'ce':
+        p = d.request(SET_CE, b'', CE_STATE)
+        opts = argv[2:]
+        en, ulen, uid, kind, body = p[0], p[1], p[2:9], p[9], p[18:]
+        if opts:
+            for o in opts:
+                if o in ('on', 'off'): en = o == 'on'
+                elif o.startswith('uid='): uid = bytes.fromhex(o[4:]); ulen = len(uid)
+                elif o.startswith('text='): kind, body = 0, o[5:].encode()
+                elif o.startswith(('url=', 'link=')): kind, body = 1, o.split('=', 1)[1].encode()
+                else: sys.exit(f'unknown option {o!r}')
+            p = d.request(SET_CE, bytes([en, ulen]) + uid[:7].ljust(7, b'\0') + bytes([kind]) + body, CE_STATE)
+        en, ulen, uid, kind = p[0], p[1], p[2:2 + p[1]], p[9]
+        sessions, apdus = struct.unpack_from('<II', p, 10)
+        print(f'card emulation {"on" if en else "off"}: UID {uid.hex()}, {"link" if kind else "text"} "{p[18:].decode(errors="replace")}", '
+              f'{sessions} sessions, {apdus} APDUs')
     elif cmd == 'trace':
         mask = int(argv[2], 0) if len(argv) > 2 else 0x1F
         secs = float(argv[3]) if len(argv) > 3 else 1e9
@@ -265,4 +285,7 @@ def main(argv):
 
 
 if __name__ == '__main__':
-    main(sys.argv)
+    try:
+        main(sys.argv)
+    except (RuntimeError, TimeoutError) as e:
+        sys.exit(str(e))

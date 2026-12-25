@@ -127,7 +127,7 @@ pub async fn rx_task(mut ep: <UsbDriver as Driver<'static>>::EndpointOut) -> ! {
     }
 }
 
-/// `[command type][code]`: code 1 unknown command, 2 bad length.
+/// `[command type][code][reason text, code 3 only]`: code 1 unknown command, 2 bad length, 3 bad value.
 async fn error(kind: u8, code: u8) {
     trace::push_wait(ty::ERROR, &[&[kind, code]]).await;
 }
@@ -200,7 +200,27 @@ async fn command(kind: u8, p: &[u8]) {
             let n = [&wake::WAKES, &wake::EMPTY_WAKES, &wake::RECALS].map(|a| a.load(Relaxed).to_le_bytes());
             trace::push_wait(ty::WAKEUP_STATE, &[&state, &n[0], &n[1], &n[2]]).await;
         }
-        ty::SET_TRACE | ty::STREAM_TEST | ty::SET_FAULT | ty::SET_MONITOR | ty::SET_WAKEUP => error(kind, 2).await,
+        // [enabled]; or [enabled][uid len][uid 7][kind: 0 text, 1 URI][UTF-8 text or whole URI]; empty = read back.
+        // Reply: [enabled][uid len][uid 7][kind][sessions u32][APDUs u32][text or URI]. Events need cat::CE.
+        ty::SET_CE if p.len() <= 1 || p.len() >= 10 => {
+            use crate::reader::emulate::{self as em, Kind, Settings};
+            if p.len() >= 10 {
+                let uid = &p[2..2 + usize::from(p[1]).min(7)];
+                let k = if p[9] == 1 { Kind::Uri } else { Kind::Text };
+                match Settings::new(uid, k, &p[10..]) {
+                    Ok(s) => em::set(s),
+                    Err(why) => return trace::push_wait(ty::ERROR, &[&[kind, 3], why.as_bytes()]).await,
+                }
+            }
+            if let Some(&on) = p.first() {
+                em::ENABLED.store(on != 0, Relaxed);
+            }
+            let s = em::settings();
+            let head = [u8::from(em::ENABLED.load(Relaxed)), s.uid_len];
+            let n = [&em::SESSIONS, &em::APDUS].map(|a| a.load(Relaxed).to_le_bytes());
+            trace::push_wait(ty::CE_STATE, &[&head, &s.uid, &[s.kind as u8], &n[0], &n[1], s.body()]).await;
+        }
+        ty::SET_TRACE | ty::STREAM_TEST | ty::SET_FAULT | ty::SET_MONITOR | ty::SET_WAKEUP | ty::SET_CE => error(kind, 2).await,
         _ => error(kind, 1).await,
     }
 }

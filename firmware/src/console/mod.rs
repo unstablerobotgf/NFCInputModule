@@ -115,13 +115,14 @@ async fn run(cmd: &str, out: &mut String<512>) {
             panic!("crashtest (streak before: {})", crate::system::crash::streak());
         }
         Some(other) => {
-            // collect() on a full heapless Vec panics, so refuse long lines instead
+            // collect() on a full heapless Vec panics, so refuse long lines instead; `ce text` reads `raw`
             let mut args: heapless::Vec<&str, 8> = heapless::Vec::new();
-            if words.any(|w| args.push(w).is_err()) {
+            if words.any(|w| args.push(w).is_err()) && other != "ce" {
                 let _ = out.push_str("too many arguments (max 8)\r\n");
                 return;
             }
-            commands::run(other, &args, out).await;
+            let raw = cmd.trim_start_matches(|c: char| c.is_ascii_whitespace())[other.len()..].trim_matches(|c: char| c.is_ascii_whitespace());
+            commands::run(other, &args, raw, out).await;
         }
     }
 }

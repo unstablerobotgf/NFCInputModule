@@ -34,6 +34,7 @@ pub mod ty {
     pub const SET_FAULT: u8 = 0x05;
     pub const SET_MONITOR: u8 = 0x06;
     pub const SET_WAKEUP: u8 = 0x07;
+    pub const SET_CE: u8 = 0x08;
     pub const PONG: u8 = 0x81;
     pub const INFO: u8 = 0x82;
     pub const TRACE_MASK: u8 = 0x83;
@@ -41,6 +42,7 @@ pub mod ty {
     pub const FAULT_STATE: u8 = 0x85;
     pub const MONITOR_STATE: u8 = 0x86;
     pub const WAKEUP_STATE: u8 = 0x87;
+    pub const CE_STATE: u8 = 0x88;
     pub const ERROR: u8 = 0x8F;
     pub const PCD_TX: u8 = 0xA0;
     pub const PICC_RX: u8 = 0xA1;
