@@ -136,7 +136,13 @@ async fn handle(cmd: &Command<'_>, tx: &mut CcidWriter<'static, UsbDriver>) -> R
                 loop {
                     match select(&mut work, Timer::after(Duration::from_secs(1))).await {
                         Either::First(r) => break r,
-                        Either::Second(()) => tx.send_data_block(slot, seq, CMD_TIME_EXTENSION | ICC_ACTIVE, 1, &[]).await?,
+                        Either::Second(()) => {
+                            if let Err(e) = tx.send_data_block(slot, seq, CMD_TIME_EXTENSION | ICC_ACTIVE, 1, &[]).await {
+                                // Finish the exchange first: dropping it here strands the chip and block number.
+                                let _ = work.await;
+                                return Err(e);
+                            }
+                        }
                     }
                 }
             };

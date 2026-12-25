@@ -61,13 +61,29 @@ pub struct St25r300 {
     ce: bool,
 }
 
+/// Holds NSS low; releasing it on drop also covers a frame cancelled mid-transfer.
+struct Selected<'a>(&'a mut Output<'static>);
+
+impl<'a> Selected<'a> {
+    fn new(nss: &'a mut Output<'static>) -> Self {
+        nss.set_low();
+        Self(nss)
+    }
+}
+
+impl Drop for Selected<'_> {
+    fn drop(&mut self) {
+        self.0.set_high();
+    }
+}
+
 impl St25r300 {
     pub fn new(p: NfcPins) -> Self {
         Self { spi: p.spi, nss: p.nss, rst: p.rst, irq_pin: p.irq, pending: 0, mask: irq::ALL, seen: 0, wu: false, ce: false }
     }
 
     async fn frame(&mut self, head: &[u8], tx: &[u8], rx: &mut [u8]) {
-        self.nss.set_low();
+        let _selected = Selected::new(&mut self.nss);
         let _ = self.spi.write(head).await;
         if !tx.is_empty() {
             let _ = self.spi.write(tx).await;
@@ -75,7 +91,6 @@ impl St25r300 {
         if !rx.is_empty() {
             let _ = self.spi.read(rx).await;
         }
-        self.nss.set_high();
     }
 
     pub async fn write_regs(&mut self, addr: u8, data: &[u8]) {
