@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" role="img" aria-label="Block diagram: the laptop connects through J1 to the STM32U575, which drives the ST25R300, the RF network and the coil">
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#444"/></marker></defs>
+  <rect width="860" height="330" fill="#fff"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">
+    <g fill="#f4f6f8" stroke="#444" stroke-width="1.5">
+      <rect x="20" y="110" width="120" height="110" rx="6"/><rect x="240" y="110" width="140" height="110" rx="6"/>
+      <rect x="480" y="110" width="120" height="110" rx="6"/><rect x="680" y="110" width="150" height="110" rx="6"/>
+      <rect x="480" y="265" width="120" height="44" rx="6"/><rect x="680" y="265" width="150" height="44" rx="6"/>
+    </g>
+    <g font-weight="600" font-size="15"><text x="80" y="140">J1</text><text x="310" y="140">U2</text><text x="540" y="140">U1</text><text x="755" y="140">RF network</text></g>
+    <text x="80" y="162">Pogo pads</text><text x="80" y="181">to the laptop</text>
+    <text x="310" y="162">STM32U575</text><text x="310" y="181">USB device,</text><text x="310" y="199">reader firmware</text>
+    <text x="540" y="162">ST25R300</text><text x="540" y="181">NFC front end</text>
+    <text x="755" y="162">EMC filter,</text><text x="755" y="181">matching, damping</text>
+    <text x="540" y="284" font-weight="600">Y1</text><text x="540" y="301">27.12 MHz</text>
+    <text x="755" y="284" font-weight="600">AE1 coil</text><text x="755" y="301">3 turns, 30 x 76 mm</text>
+    <g fill="none" stroke="#444" stroke-width="1.5">
+      <path d="M142 148H238" marker-start="url(#a)" marker-end="url(#a)"/><path d="M142 192H238" marker-end="url(#a)"/>
+      <path d="M382 138H478" marker-start="url(#a)" marker-end="url(#a)"/><path d="M478 170H382" marker-end="url(#a)"/><path d="M382 202H478" marker-end="url(#a)"/>
+      <path d="M602 148H678" marker-end="url(#a)"/><path d="M678 192H602" marker-end="url(#a)"/>
+      <path d="M540 265V222" marker-end="url(#a)"/><path d="M755 222V263" marker-start="url(#a)" marker-end="url(#a)"/>
+    </g>
+    <g font-size="12"><text x="190" y="142">USB</text><text x="190" y="186">~SLEEP</text><text x="430" y="132">SPI</text><text x="430" y="164">IRQ</text><text x="430" y="196">RESET</text><text x="640" y="142">transmit</text><text x="640" y="186">receive</text></g>
+    <g fill="none" stroke-width="2"><path d="M60 108V35H555V108" stroke="#c0392b" marker-end="url(#a)"/><path d="M100 108V70H525V108" stroke="#b8860b" marker-end="url(#a)"/><path d="M310 70V108" stroke="#b8860b" marker-end="url(#a)"/></g>
+    <circle cx="310" cy="70" r="3" fill="#b8860b"/>
+    <text x="205" y="28" fill="#c0392b">+5V (analog and transmitter)</text><text x="205" y="63" fill="#8a6508">+3V3 (MCU and I/O)</text>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 # Building an NFC Input Module
 
-From a bare board to a reader that Windows lists as a smart card reader. The hardware itself is described in [REP-HW-2026-003](REP-HW-2026-003_hardware_architecture.pdf); the firmware in [firmware/README.md](../firmware/README.md).
+From a bare board to a reader that Windows lists as a smart card reader. The hardware itself is described in the [hardware overview](HARDWARE.md); the firmware in [firmware/README.md](../firmware/README.md).
 
 Each step ends with what you should see. Steps marked *(assumed)* have not been run on rev2 yet.
 
