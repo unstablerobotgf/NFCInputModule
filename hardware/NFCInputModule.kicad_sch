@@ -10,7 +10,7 @@
 		(rev "V2")
 		(company "Sierpinski Systems")
 		(comment 1 "Ordered from JLCPCB 2026-12-17: 4 layers, 0.8 mm, 1 oz, ENIG")
-		(comment 2 "Changes vs V1 in the notes panel; docs/REP-HW-2026-003")
+		(comment 2 "Changes vs V1 in the notes panel; docs/HARDWARE.md")
 	)
 	(lib_symbols
 		(symbol "Connector_Generic:Conn_01x04"

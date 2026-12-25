@@ -4,8 +4,7 @@ Copyright (c) 2026 Sierpinski Systems
 This repository is under two licences:
 
 Hardware: CERN-OHL-S-2.0 (LICENSE-CERN-OHL-S-2.0.txt)
-  hardware/ except hardware/tools/ (the KiCad project, fabrication outputs,
-  BOM and renders) and the hardware documentation in docs/.
+  hardware/ (the KiCad project, fabrication outputs, BOM and renders) and the hardware documentation in docs/.
 
   Source location: the hardware/ folder of this repository.
   This source is distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY,
@@ -13,6 +12,6 @@ Hardware: CERN-OHL-S-2.0 (LICENSE-CERN-OHL-S-2.0.txt)
   PARTICULAR PURPOSE. Please see the CERN-OHL-S v2 for applicable conditions.
 
 Software: MIT (LICENSE-MIT.txt)
-  firmware/, hardware/tools/ and the scripts in analysis/.
+  firmware/ and the scripts in analysis/.
 
 SPDX-License-Identifier: CERN-OHL-S-2.0 AND MIT

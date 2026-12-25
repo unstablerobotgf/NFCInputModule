@@ -24,14 +24,14 @@ The USB VID:PID is the pid.codes test pair 1209:0001 until the project has its o
 
 | Path | What's there |
 |:--|:--|
-| `hardware/` | KiCad 10 project, fab outputs (`fab/`), DigiKey BOM (`bom/`), renders, the rev0 design (`history/`) and the scripts from the board's reconstruction (`tools/`) |
+| `hardware/` | KiCad 10 project, fab outputs (`fab/`), DigiKey BOM (`bom/`), renders and the rev0 design (`history/`) |
 | `firmware/` | Embassy (Rust) firmware for both board revisions, plus host tools: `diag.py`, the WebUSB page, scope helpers |
-| `docs/` | Hardware architecture (PDF), build guide, schematic PDF |
+| `docs/` | Hardware overview, build guide, schematic PDF |
 | `analysis/` | Coil and matching models, and antenna recordings from rev0 |
 
 ## Documents
 
-- [Hardware architecture, REP-HW-2026-003](docs/REP-HW-2026-003_hardware_architecture.pdf): block diagram, parts, RF network, interfaces, design decisions and open risks.
+- [Hardware overview](docs/HARDWARE.md): block diagram, parts, RF network, connections, design choices and open questions.
 - [Build guide](docs/BUILD.md): ordering, hand assembly, first flash, checks and antenna tuning.
 - [Firmware](firmware/README.md): building, flashing, the console, USB interfaces and the diagnostics protocol.
 - [Schematic](docs/NFCInputModule_schematic_rev2.pdf).
