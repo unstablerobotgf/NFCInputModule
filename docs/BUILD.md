@@ -52,7 +52,7 @@ A blank STM32 needs the ROM bootloader once:
    python tools/elf2bin.py target/thumbv8m.main-none-eabihf/release/nfc-input-module fw.bin
    STM32_Programmer_CLI -c port=usb1 -d fw.bin 0x08000000 -v -s 0x08000000
    ```
-3. Remove the JP2 bridge. Later updates need no jumper: `dfu-util -e`, fwupd, the console's `dfu` command or the web page's updater button all reach the bootloader.
+3. Remove the JP2 bridge. Later updates need no jumper: `dfu-util -e`, the console's `dfu` command or the web page's updater button all reach the bootloader (fwupd will once its quirk exists).
 
 You should see: a COM port named "NFC Input Module", plus "Sierpinski Systems NFC Input Module CCID 0" in PC/SC.
 

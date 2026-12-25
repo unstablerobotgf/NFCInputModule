@@ -52,7 +52,7 @@ async fn session(
     crate::system::crash::report(&mut crash);
     write_str(tx, &crash).await?;
     write_str(tx, BANNER).await?;
-    let mut line: String<256> = String::new(); // room for an APDU in hex
+    let mut line: heapless::Vec<u8, 256> = heapless::Vec::new(); // room for an APDU in hex; UTF-8 bytes
     let mut buf = [0u8; 64];
     loop {
         let n = match select(rx.read_packet(&mut buf), ctrl.control_changed()).await {
@@ -67,17 +67,23 @@ async fn session(
                 b'\r' | b'\n' => {
                     write_str(tx, "\r\n").await?;
                     let mut out: String<512> = String::new();
-                    run(line.trim(), &mut out).await;
+                    match core::str::from_utf8(&line) {
+                        Ok(s) => run(s.trim(), &mut out).await,
+                        Err(_) => {
+                            let _ = out.push_str("that line is not valid UTF-8\r\n");
+                        }
+                    }
                     write_str(tx, &out).await?;
                     write_str(tx, "> ").await?;
                     line.clear();
                 }
-                0x08 | 0x7f => {
-                    if line.pop().is_some() {
-                        write_str(tx, "\x08 \x08").await?;
-                    }
+                0x08 | 0x7f if !line.is_empty() => {
+                    // drop UTF-8 continuation bytes too, so one character goes
+                    while line.pop().is_some_and(|c| c & 0xC0 == 0x80) {}
+                    write_str(tx, "\x08 \x08").await?;
                 }
-                _ if line.push(b as char).is_ok() => tx.write_packet(&[b]).await?,
+                0x08 | 0x7f => {}
+                _ if line.push(b).is_ok() => tx.write_packet(&[b]).await?,
                 _ => {}
             }
         }

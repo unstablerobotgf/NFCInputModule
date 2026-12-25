@@ -102,7 +102,7 @@ async fn handle(cmd: &Command<'_>, tx: &mut CcidWriter<'static, UsbDriver>) -> R
                 };
                 if !ok {
                     *card = None;
-                    SLOT_CHANGED.signal(false);
+                    reader::report_slot(None);
                     return tx.send_data_block(slot, seq, CMD_FAILED | ICC_ABSENT, ERR_ICC_MUTE, &[]).await;
                 }
             }

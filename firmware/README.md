@@ -43,7 +43,7 @@ Crate versions are pinned on purpose, as a set that resolves together: embassy-s
 ## ROM bootloader (USB DFU, no ST-LINK)
 
 **Four ways in:**
-- Send a standard DFU_DETACH to interface 3, for example `dfu-util -e` or fwupd. See "USB interfaces" below.
+- Send a standard DFU_DETACH to interface 3, for example `dfu-util -e`. fwupd needs a quirk first (see Next). See "USB interfaces" below.
 - Type `dfu` in the console.
 - Do a "1200 baud touch": open the port at 1200 baud, then drop DTR. For example, on Linux run `stty -F /dev/ttyACM0 1200`. On Windows, open and close the port at 1200 baud from pyserial.
 - Bridge JP2 (BOOT0) at power-up. This is the hardware fallback.
@@ -146,7 +146,7 @@ Verified on rev0 under Windows: every interface binds its driver with its own na
 
 ## Diagnostics protocol (interface 4, v0)
 
-Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are queued in an 8 KB pipe; a full pipe drops events and reports the count (0xAE) instead of blocking the reader. Host tool: `python tools/diag.py info | ping [n] | bench [ms] | trace [mask] [secs] | record | fault ... | antenna [ms] [secs] [hold] [fine] | wake [on|off] [diff=N] [period=N] [avg=N] [every] [norecal] [secs=N|watch]`.
+Both directions carry `[type u8][flags u8][len u16 LE][payload]`. Events are queued in an 8 KB pipe; a full pipe drops events and reports the count (0xAE) instead of blocking the reader. Host tool: `python tools/diag.py info | ping [n] | bench [ms] | trace [mask] [secs] | record | fault ... | antenna [ms] [secs] [hold] [fine] | wake [on|off] [diff=N] [period=N] [avg=N] [every] [norecal] [secs=N|watch] | ce [on|off] [uid=HEX] [text=WORDS|url=LINK]`.
 
 | Type | Direction | Payload |
 |:--|:--|:--|

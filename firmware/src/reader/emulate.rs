@@ -232,7 +232,11 @@ pub async fn ce_task() -> ! {
         }
         {
             let mut nfc = NFC.lock().await;
-            let Some(chip) = nfc.as_mut() else { continue };
+            let Some(chip) = nfc.as_mut() else {
+                drop(nfc);
+                Timer::after_millis(100).await; // chip not ready yet: an uncontended lock never yields
+                continue;
+            };
             if !chip.ce_active() || GENERATION.load(Relaxed) != generation {
                 generation = GENERATION.load(Relaxed);
                 card = settings();

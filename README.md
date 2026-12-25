@@ -7,7 +7,7 @@ A contactless smart card reader for the Framework Laptop 16 input deck. An ST25R
 ## What it does
 
 - **Smart card reader (CCID).** ISO 14443-A cards show up in PC/SC with their ATR, and APDUs go straight to the card. Tested over PC/SC on Windows with a DESFire EV3 and a JCOP4 JavaCard; NTAG-class tags read from the console. Linux is untested.
-- **Firmware updates over USB.** A standard DFU detach (`dfu-util -e`, fwupd) restarts the module into the STM32's ROM DFU bootloader. No probe or jumper needed after the first flash.
+- **Firmware updates over USB.** A standard DFU detach (`dfu-util -e`, the console's `dfu` or the web page's button) restarts the module into the STM32's ROM DFU bootloader, where STM32CubeProgrammer or dfu-util writes the new firmware. No probe or jumper needed after the first flash. fwupd can't do this yet: it needs a quirk that hasn't been written.
 - **A console** on a CDC serial port, for driving the reader by hand: field control, raw frames, ISO-DEP sessions and supply measurements.
 - **A diagnostics interface** (WinUSB and WebUSB) with a live RF trace, fault injection and a view of the antenna's operating point. `firmware/tools/web/index.html` is a single-file page for it, and `firmware/tools/diag.py` is the command-line twin.
 

@@ -24,6 +24,28 @@ pub static POLLING: AtomicBool = AtomicBool::new(true);
 
 /// Card arrived (true) or left (false); the CCID interrupt endpoint reports it to the host.
 pub static SLOT_CHANGED: Signal<ThreadModeRawMutex, bool> = Signal::new();
+/// What the host was last told. CCID and the poll loop both report through `report_slot`.
+static REPORTED: AtomicBool = AtomicBool::new(false);
+
+/// Tells the host about a change of slot state; false if nothing changed.
+pub fn report_slot(card: Option<&Card>) -> bool {
+    let present = card.is_some();
+    if REPORTED.swap(present, Relaxed) == present {
+        return false;
+    }
+    match card {
+        Some(c) => {
+            info!("card in: SAK {=u8:#x} UID {=[u8]:x}", c.sak, c.uid());
+            crate::diag::trace::card(true, c.sak, c.uid());
+        }
+        None => {
+            info!("card out");
+            crate::diag::trace::card(false, 0, &[]);
+        }
+    }
+    SLOT_CHANGED.signal(present);
+    true
+}
 
 /// The active card. Lock order is always CARD, then NFC.
 pub static CARD: Mutex<ThreadModeRawMutex, Option<Card>> = Mutex::new(None);
@@ -90,8 +112,10 @@ pub async fn reset(chip: &mut St25r300, card: &mut Card) -> bool {
         return false;
     }
     chip.nfca_mode().await;
+    // A random UID (4 bytes, 0x08 first) changes on every field cycle, so any random one passes.
+    let random = |c: &Card| c.uid().len() == 4 && c.uid()[0] == 0x08;
     match activate(chip).await {
-        Some(c) if c.uid() == card.uid() => {
+        Some(c) if c.uid() == card.uid() || (random(&c) && random(card)) => {
             *card = c;
             true
         }
@@ -120,7 +144,6 @@ async fn present(chip: &mut St25r300, card: &mut Card) -> bool {
 /// Owns the RF while POLLING is on: finds a card, then checks it is still there. With no card and
 /// `wake::ENABLED`, the chip sleeps in wake-up mode and is only polled when it wakes (or every 30 s).
 pub async fn poll_loop() -> ! {
-    let mut was_present = false;
     let mut wu_gen = 0u32;
     let mut last_poll = Instant::now();
     // Calibrate only when needed: a calibration taken while a hand moves can pin the ADC at a rail.
@@ -131,8 +154,7 @@ pub async fn poll_loop() -> ! {
         let mut card = CARD.lock().await;
         if !POLLING.load(Ordering::Relaxed) || emulate::ENABLED.load(Relaxed) {
             if card.take().is_some() {
-                was_present = false;
-                SLOT_CHANGED.signal(false);
+                report_slot(None);
             }
             need_cal = true; // console commands may reset the chip or run Calibrate WU
             if wake::ACTIVE.swap(false, Relaxed) {
@@ -213,19 +235,6 @@ pub async fn poll_loop() -> ! {
                 chip.field_off().await;
             }
         }
-        if is_present != was_present {
-            was_present = is_present;
-            match card.as_ref() {
-                Some(c) => {
-                    info!("card in: SAK {=u8:#x} UID {=[u8]:x}", c.sak, c.uid());
-                    crate::diag::trace::card(true, c.sak, c.uid());
-                }
-                None => {
-                    info!("card out");
-                    crate::diag::trace::card(false, 0, &[]);
-                }
-            }
-            SLOT_CHANGED.signal(is_present);
-        }
+        report_slot(card.as_ref());
     }
 }
