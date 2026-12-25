@@ -34,6 +34,7 @@ pub mod reg {
     pub const CE_STATUS1: u8 = 0x45; // ce_state 3:0
     pub const EFD_THRESHOLD: u8 = 0x57;
     pub const WU_CONF1: u8 = 0x27; // wut 7:4
+    pub const WU_CONF2: u8 = 0x28; // wut_cal b6, weak_disch b3, tagdet_len 1:0
     pub const WU_CONF3: u8 = 0x29; // skip_recal b7, skip_cal b6, iq_aaref b3, td_mf b2, td_mt 1:0
     pub const WU_I_CONF: u8 = 0x2A; // i_iirqm b6, i_aaw 5:3, tdi_en 2:0
     pub const WU_Q_CONF: u8 = 0x2F;

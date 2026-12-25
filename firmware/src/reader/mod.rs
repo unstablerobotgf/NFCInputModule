@@ -153,6 +153,7 @@ pub async fn poll_loop() -> ! {
     // Calibrate only when needed: a calibration taken while a hand moves can pin the ADC at a rail.
     let (mut need_cal, mut ref_checked, mut pinned) = (true, true, false);
     let mut wu_started = Instant::now();
+    let mut settling = false; // on the fast averaging weight
     let mut parked = false;
     // Health check: every 2 s with no card; a failed init retries after 1, 2, 4 ... 30 s.
     let (mut health_due, mut backoff) = (Instant::now(), Duration::from_secs(1));
@@ -228,6 +229,10 @@ pub async fn poll_loop() -> ! {
                     }
                     let fallback = if pinned { Duration::from_millis(wake::PINNED_FALLBACK_MS) } else { Duration::from_secs(wake::FALLBACK_SECS) };
                     if !woke && last_poll.elapsed() < fallback {
+                        if settling && wu_started.elapsed() >= Duration::from_millis(wake::SETTLE_MS) {
+                            chip.wu_set_aaw(wake::config().aaw).await;
+                            settling = false;
+                        }
                         continue; // still asleep, nothing moved
                     }
                 }
@@ -252,6 +257,7 @@ pub async fn poll_loop() -> ! {
                     chip.field_off().await;
                     wu_gen = wake::GEN.load(Relaxed);
                     let mut c = wake::config();
+                    c.aaw = wake::SETTLE_AAW;
                     // The antenna monitor's Calibrate WU overwrites the stored calibration.
                     c.keep_cal = !need_cal && !crate::diag::antenna::running();
                     chip.wu_start(c).await;
@@ -259,7 +265,7 @@ pub async fn poll_loop() -> ! {
                         need_cal = false;
                         wake::RECALS.fetch_add(1, Relaxed);
                     }
-                    (wu_started, ref_checked, pinned) = (Instant::now(), false, false);
+                    (wu_started, ref_checked, pinned, settling) = (Instant::now(), false, false, true);
                     let mut r = WuReading::default();
                     r.irqs = u8::from(c.keep_cal);
                     crate::diag::trace::wake(crate::diag::trace::wake_kind::START, &r);

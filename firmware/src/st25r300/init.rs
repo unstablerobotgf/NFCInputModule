@@ -38,6 +38,9 @@ impl St25r300 {
         if self.read_reg(reg::OPERATION).await & op::EN != 0 {
             return Ok(());
         }
+        // WU pulses leave an old I_osc behind; taking it for this start fails the STATUS1 check below.
+        self.collect_irqs().await;
+        self.pending &= !irq::OSC;
         self.enable_irq(irq::OSC).await;
         self.modify(reg::OPERATION, op::EN, op::EN).await;
         let r = self.wait_irq(irq::OSC, Duration::from_millis(5)).await;

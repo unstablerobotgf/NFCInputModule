@@ -29,6 +29,10 @@ pub const PINNED_FALLBACK_MS: u64 = 2000;
 /// Full poll at least this often in WU, in case a slow approach was averaged into the reference.
 pub const FALLBACK_SECS: u64 = 30;
 
+/// Right after a poll the chip is still cooling: average fast (weight 4) this long, then use AAW (AN6298 5.2.4).
+pub const SETTLE_MS: u64 = 2000;
+pub const SETTLE_AAW: u8 = 0;
+
 pub fn config() -> WuConfig {
     WuConfig {
         period: PERIOD.load(Relaxed),

@@ -10,7 +10,7 @@ pub struct WuConfig {
     /// Window half-width in ADC LSBs (6 bits); an IRQ fires outside ref +- diff.
     pub i_diff: u8,
     pub q_diff: u8,
-    /// Auto-average weight code: 5 = 64 (RFAL default), 7 = 128.
+    /// Auto-average weight code: 0 = 4, 5 = 64 (RFAL default), 7 = 128.
     pub aaw: u8,
     /// Also raise I_wutme after every measurement, to watch the readings.
     pub every: bool,
@@ -55,6 +55,8 @@ impl St25r300 {
         self.modify(reg::OPERATION, op::TX_EN | op::RX_EN, 0).await;
         self.modify(reg::RX_ANA1, 0x04, 0x04).await;
         self.write_reg(reg::WU_CONF1, (c.period & 0x0F) << 4).await;
+        // weak_disch: keep AGD and VDD_A charged between pulses (AN6298 4.3: 6.68 -> 1.96 uC per wake).
+        self.write_reg(reg::WU_CONF2, 0x08).await;
         // Auto calibration and recalibration on, auto-averaged reference, fast filter, td_mt 3 (RFAL defaults).
         let keep = if c.keep_cal { 0x40 | 0x20 } else { 0 };
         self.write_reg(reg::WU_CONF3, if c.no_recal { 0x80 } else { 0 } | keep | 0x08 | 0x04 | 0x03).await;
@@ -72,6 +74,12 @@ impl St25r300 {
         self.wu = true;
     }
 
+    /// Change the averaging weight without leaving WU, so the settled reference is kept.
+    pub async fn wu_set_aaw(&mut self, aaw: u8) {
+        self.modify(reg::WU_I_CONF, 0x38, aaw << 3).await;
+        self.modify(reg::WU_Q_CONF, 0x38, aaw << 3).await;
+    }
+
     /// Leave WU and return to ready mode (oscillator up). No-op when WU isn't running.
     pub async fn wu_stop(&mut self) -> Result<(), Error> {
         if !self.wu {
@@ -79,6 +87,7 @@ impl St25r300 {
         }
         self.wu = false;
         self.modify(reg::OPERATION, op::WU_EN, 0).await;
+        self.write_reg(reg::WU_CONF2, 0).await; // plain power-down discharges fully again
         self.disable_irq(irq::WU_ALL).await;
         self.modify(reg::OPERATION, op::TX_EN | op::RX_EN, 0).await;
         let r = self.osc_on().await;
