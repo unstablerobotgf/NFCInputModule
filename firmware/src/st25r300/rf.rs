@@ -25,7 +25,7 @@ const NFCA_ANTICOL: &[Cfg] = &[(false, 0x11, 0xF0, 0x70)];
 impl St25r300 {
     /// Collision-avoidance field on, then tx_en|rx_en, then guard time (NFC-A GT 5 ms).
     pub async fn field_on(&mut self) -> Result<(), Error> {
-        self.ce_stop().await;
+        self.ce_stop().await?;
         self.wu_stop().await?;
         self.modify(reg::OPERATION, op::VDDDR_EN, op::VDDDR_EN).await;
         Timer::after_micros(20).await;

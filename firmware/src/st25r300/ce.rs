@@ -134,9 +134,10 @@ impl St25r300 {
     }
 
     /// Back to reader-ready: callers re-run `nfca_mode` after `field_on` as usual.
-    pub async fn ce_stop(&mut self) {
+    /// Like `wu_stop`, turns the oscillator back on: CE waits for a field in power-down (en = 0).
+    pub async fn ce_stop(&mut self) -> Result<(), Error> {
         if !self.ce {
-            return;
+            return Ok(());
         }
         self.ce = false;
         self.modify(reg::OPERATION, op::CE_EN | op::RX_EN | op::TX_EN, 0).await;
@@ -145,6 +146,7 @@ impl St25r300 {
         self.disable_irq(CE_IRQS).await;
         self.command(cmd::STOP).await;
         self.pending = 0;
+        self.osc_on().await
     }
 
     /// Empty the FIFO and re-enable the receiver.

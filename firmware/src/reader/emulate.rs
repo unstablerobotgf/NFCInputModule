@@ -223,7 +223,7 @@ pub async fn ce_task() -> ! {
         if !ENABLED.load(Relaxed) {
             if let Some(chip) = NFC.lock().await.as_mut() {
                 if chip.ce_active() {
-                    chip.ce_stop().await;
+                    let _ = chip.ce_stop().await; // the next field_on reports a dead oscillator
                     trace::ce(trace::ce_dir::STATE, ce_state::POWER_OFF, &[]);
                 }
             }
@@ -241,7 +241,7 @@ pub async fn ce_task() -> ! {
                 generation = GENERATION.load(Relaxed);
                 card = settings();
                 tag = Tag::new(&card);
-                chip.ce_stop().await;
+                let _ = chip.ce_stop().await; // ce_start turns the oscillator on itself
                 if chip.ce_start(&config(&card)).await.is_err() {
                     drop(nfc);
                     Timer::after_millis(500).await;
