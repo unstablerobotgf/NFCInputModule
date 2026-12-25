@@ -9,21 +9,12 @@ mod st25r300;
 mod system;
 mod usb;
 
-use core::sync::atomic::{AtomicBool, Ordering};
-
 use defmt::info;
 use embassy_executor::Spawner;
 use embassy_stm32::Config;
-use embassy_stm32::gpio::Input;
 use embassy_stm32::rcc::{self, Hsi48Config, MSIRange, Sysclk, mux};
 use embassy_time::Timer;
 use defmt_rtt as _;
-
-static SLEEP_N: AtomicBool = AtomicBool::new(true);
-
-pub fn sleep_n_high() -> bool {
-    SLEEP_N.load(Ordering::Relaxed)
-}
 
 fn clocks() -> Config {
     let mut c = Config::default();
@@ -39,7 +30,9 @@ fn clocks() -> Config {
 #[embassy_executor::main]
 async fn main(spawner: Spawner) {
     system::boot::check_and_jump(); // must stay first: ROM bootloader wants reset-state peripherals
+    system::crash::take_reset_flags();
     let p = embassy_stm32::init(clocks());
+    system::crash::note_reset();
     info!("NFC Input Module, board {}", board::NAME);
 
     let b = board::split(p);
@@ -52,19 +45,12 @@ async fn main(spawner: Spawner) {
     spawner.spawn(usb::dfu_rt::detach_task().unwrap());
     spawner.spawn(diag::tx_task(console.diag.ep_in).unwrap());
     spawner.spawn(diag::rx_task(console.diag.ep_out).unwrap());
-    spawner.spawn(sleep_task(b.sleep_n).unwrap());
+    spawner.spawn(system::power::sleep_task(b.sleep_n).unwrap());
+    spawner.spawn(system::watchdog::watchdog_task(b.iwdg).unwrap());
     spawner.spawn(reader::nfc_task(b.nfc).unwrap());
     spawner.spawn(diag::antenna::monitor_task().unwrap());
     spawner.spawn(reader::emulate::ce_task().unwrap());
 
     Timer::after_secs(60).await;
     system::crash::clear_streak(); // a stable minute: the next crash restarts the app again
-}
-
-#[embassy_executor::task]
-async fn sleep_task(pin: Input<'static>) -> ! {
-    loop {
-        SLEEP_N.store(pin.is_high(), Ordering::Relaxed);
-        Timer::after_millis(50).await;
-    }
 }

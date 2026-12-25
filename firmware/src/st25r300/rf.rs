@@ -27,6 +27,7 @@ impl St25r300 {
     pub async fn field_on(&mut self) -> Result<(), Error> {
         self.ce_stop().await?;
         self.wu_stop().await?;
+        self.osc_on().await?; // power_down leaves it off
         self.modify(reg::OPERATION, op::VDDDR_EN, op::VDDDR_EN).await;
         Timer::after_micros(20).await;
         self.enable_irq(irq::DCT).await;

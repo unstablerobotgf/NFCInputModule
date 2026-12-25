@@ -53,6 +53,7 @@ pub struct Board {
     pub nfc: NfcPins,
     /// ~SLEEP from the laptop (low = host asleep).
     pub sleep_n: Input<'static>,
+    pub iwdg: Peri<'static, peripherals::IWDG>,
     pub usb: Peri<'static, peripherals::USB_OTG_FS>,
     pub usb_dp: Peri<'static, peripherals::PA12>,
     pub usb_dm: Peri<'static, peripherals::PA11>,
@@ -91,7 +92,8 @@ pub fn split(p: embassy_stm32::Peripherals) -> Board {
             rst: Output::new(rst, Level::High, Speed::Low),
             irq,
         },
-        sleep_n: Input::new(sleep_n, Pull::None),
+        sleep_n: Input::new(sleep_n, Pull::Up), // no pull on the board: floating reads awake
+        iwdg: p.IWDG,
         usb: p.USB_OTG_FS,
         usb_dp: p.PA12,
         usb_dm: p.PA11,

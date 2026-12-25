@@ -50,6 +50,7 @@ pub fn build(
     static CCID_STATE: StaticCell<ccid_class::State> = StaticCell::new();
     static DFU_STATE: StaticCell<dfu_rt::State> = StaticCell::new();
     static DIAG_STATE: StaticCell<diag::State> = StaticCell::new();
+    static POWER: StaticCell<PowerHandler> = StaticCell::new();
 
     let mut otg = embassy_stm32::usb::Config::default();
     otg.vbus_detection = false; // bus powered from the pogo pads, no VBUS sense pin
@@ -82,7 +83,26 @@ pub fn build(
     let ccid = CcidDevice::new(&mut builder, CCID_STATE.init(ccid_class::State::new()), ccid::config()).split();
     dfu_rt::add(&mut builder, DFU_STATE.init(dfu_rt::State::new()));
     let diag = diag::add(&mut builder, DIAG_STATE.init(diag::State::new()));
+    builder.handler(POWER.init(PowerHandler));
     Console { device: builder.build(), tx, rx, ctrl, ccid, diag }
+}
+
+/// USB suspend counts as host asleep (`system::power`).
+struct PowerHandler;
+
+impl embassy_usb::Handler for PowerHandler {
+    fn suspended(&mut self, suspended: bool) {
+        crate::system::power::set_usb_suspended(suspended);
+    }
+
+    // A bus reset ends a suspend too, but embassy-usb 0.7 only calls reset() for it.
+    fn reset(&mut self) {
+        crate::system::power::set_usb_suspended(false);
+    }
+
+    fn configured(&mut self, _configured: bool) {
+        crate::system::power::set_usb_suspended(false);
+    }
 }
 
 #[embassy_executor::task]

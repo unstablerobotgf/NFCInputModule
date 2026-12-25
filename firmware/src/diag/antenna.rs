@@ -41,7 +41,7 @@ pub async fn monitor_task() -> ! {
     loop {
         let period = PERIOD_MS.load(Relaxed);
         Timer::after_millis(if period == 0 { 100 } else { u64::from(period.max(MIN_PERIOD_MS)) }).await;
-        if !running() {
+        if !running() || crate::system::power::asleep() {
             continue;
         }
         let mut nfc = NFC.lock().await;

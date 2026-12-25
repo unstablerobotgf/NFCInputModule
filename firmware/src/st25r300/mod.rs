@@ -165,6 +165,7 @@ impl St25r300 {
 
     /// Wait until any of `bits` (which must be unmasked) is pending; returns and clears them.
     async fn wait_irq(&mut self, bits: u32, timeout: Duration) -> Result<u32, Error> {
+        crate::system::watchdog::alive(); // chip traffic is progress, including a slow card's time extensions
         let deadline = Instant::now() + timeout;
         loop {
             // Checked here too: with IRQ stuck high, wait_for_high returns at once and never times out.

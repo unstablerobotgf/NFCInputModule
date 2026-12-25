@@ -48,6 +48,11 @@ async fn session(
     rx: &mut Receiver<'static, UsbDriver>,
     ctrl: &ControlChanged<'static>,
 ) -> Result<(), EndpointError> {
+    // Configured is not open: wait for a terminal (DTR), or Windows drops the greeting and crash report.
+    while !ctrl.dtr() {
+        ctrl.control_changed().await;
+        check_touch(rx, ctrl).await;
+    }
     let mut crash: String<320> = String::new();
     crate::system::crash::report(&mut crash);
     write_str(tx, &crash).await?;
@@ -59,6 +64,9 @@ async fn session(
             Either::First(r) => r?,
             Either::Second(()) => {
                 check_touch(rx, ctrl).await;
+                if !ctrl.dtr() {
+                    return Ok(()); // terminal closed: the next one gets a fresh greeting
+                }
                 continue;
             }
         };
@@ -100,15 +108,38 @@ async fn run(cmd: &str, out: &mut String<512>) {
                  sleep            state of the laptop ~SLEEP line\r\n\
                  dfu              reboot into the ROM USB DFU bootloader\r\n\
                  reset            reboot this firmware\r\n\
-                 crashtest        panic on purpose (restarts the app; the 3rd in a row goes to DFU)\r\n",
+                 crashtest        panic on purpose (restarts the app; the 3rd in a row goes to DFU)\r\n\
+                 wdtest           hang on purpose (the watchdog resets it; counts like a crash)\r\n\
+                 sleep test asleep|awake|auto   pretend the laptop sleeps (parks the reader)\r\n",
             );
             let _ = out.push_str(commands::HELP);
         }
         Some("board") => {
-            let _ = write!(out, "{}\r\n", board::NAME);
+            let w = embassy_stm32::pac::IWDG;
+            let (pr, rl) = (w.pr().read().pr().to_bits(), w.rlr().read().rl());
+            let _ = write!(out, "{}\r\nlast reset: {}; watchdog PR {pr} RLR {rl}\r\n", board::NAME, crate::system::crash::reset_cause());
+            crate::system::crash::report(out);
         }
         Some("sleep") => {
-            let _ = write!(out, "~SLEEP is {}\r\n", if crate::sleep_n_high() { "high (awake)" } else { "low (host asleep)" });
+            use crate::system::power;
+            match (words.next(), words.next()) {
+                (Some("test"), Some("asleep")) => power::force(Some(true)),
+                (Some("test"), Some("awake")) => power::force(Some(false)),
+                (Some("test"), Some("auto")) => power::force(None),
+                (None, _) => {}
+                _ => {
+                    let _ = out.push_str("usage: sleep | sleep test asleep|awake|auto\r\n");
+                    return;
+                }
+            }
+            let forced = match power::forced() { Some(true) => " (forced by sleep test)", Some(false) => " (forced awake by sleep test)", None => "" };
+            let _ = write!(
+                out,
+                "~SLEEP {}, USB {}: {}{forced}\r\n",
+                if power::sleep_n_high() { "high" } else { "low" },
+                if power::usb_suspended() { "suspended" } else { "active" },
+                if power::asleep() { "host asleep, reader parked" } else { "host awake" },
+            );
         }
         Some("dfu") => {
             // reply is lost with the reset; dfu-util sees the ROM device about a second later
@@ -116,6 +147,12 @@ async fn run(cmd: &str, out: &mut String<512>) {
             boot::reboot_to_bootloader();
         }
         Some("reset") => boot::reboot(),
+        Some("wdtest") => {
+            Timer::after(Duration::from_millis(20)).await; // let the echo out first
+            loop {
+                cortex_m::asm::nop(); // stall the executor: the watchdog resets the MCU about 4 s later
+            }
+        }
         Some("crashtest") => {
             Timer::after(Duration::from_millis(20)).await; // let the echo out first
             panic!("crashtest (streak before: {})", crate::system::crash::streak());

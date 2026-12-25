@@ -40,7 +40,8 @@ impl Write for Recorder {
     }
 }
 
-fn finish(len: usize) -> ! {
+/// Seal the record and bump the streak; returns the new streak.
+fn seal(len: usize) -> u32 {
     let n = streak() + 1;
     unsafe {
         write_volatile(addr_of_mut!((*rec()).len), len as u32);
@@ -48,7 +49,57 @@ fn finish(len: usize) -> ! {
         write_volatile(addr_of_mut!((*rec()).streak), STREAK_TAG | n);
     }
     cortex_m::asm::dsb();
-    if n >= DFU_AFTER { crate::system::boot::reboot_to_bootloader() } else { crate::system::boot::reboot() }
+    n
+}
+
+fn finish(len: usize) -> ! {
+    if seal(len) >= DFU_AFTER { crate::system::boot::reboot_to_bootloader() } else { crate::system::boot::reboot() }
+}
+
+/// RCC_CSR as found at boot (reset-cause flags in bits 25..31).
+static RESET_CSR: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+/// First thing in main: save and clear the reset-cause flags.
+pub fn take_reset_flags() {
+    use embassy_stm32::pac::RCC;
+    RESET_CSR.store(RCC.csr().read().0, core::sync::atomic::Ordering::Relaxed);
+    RCC.csr().modify(|w| w.set_rmvf(true));
+}
+
+/// Why the MCU last reset, for the console.
+pub fn reset_cause() -> &'static str {
+    let c = embassy_stm32::pac::rcc::regs::Csr(RESET_CSR.load(core::sync::atomic::Ordering::Relaxed));
+    if c.iwdgrstf() {
+        "watchdog"
+    } else if c.borrstf() {
+        "power-on or brown-out"
+    } else if c.sftrstf() {
+        "software (crash, dfu, reset)"
+    } else if c.pinrstf() {
+        "reset pin"
+    } else {
+        "other"
+    }
+}
+
+/// Length of the previous run's record, latched at boot for this whole run (u32::MAX = none).
+static LAST_LEN: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(u32::MAX);
+
+/// After `embassy_stm32::init` (SRAM3 clock on). A watchdog reset counts as a crash, so a watchdog loop
+/// also ends in DFU. Then latches the record for this run: Windows raises DTR by itself on
+/// enumeration, so a greeting sent then is lost, and the record must survive for `board` to show.
+pub fn note_reset() {
+    if embassy_stm32::pac::rcc::regs::Csr(RESET_CSR.load(core::sync::atomic::Ordering::Relaxed)).iwdgrstf() {
+        let mut w = Recorder(0);
+        let _ = w.write_str("watchdog reset: the executor stalled or the reader made no progress for 15 s");
+        if seal(w.0) >= DFU_AFTER {
+            crate::system::boot::reboot_to_bootloader();
+        }
+    }
+    if pending() {
+        LAST_LEN.store(unsafe { read_volatile(addr_of_mut!((*rec()).len)) }, core::sync::atomic::Ordering::Relaxed);
+        unsafe { write_volatile(addr_of_mut!((*rec()).magic), 0) }; // a clean reboot reports nothing
+    }
 }
 
 /// Crashes in a row since the last stable minute (0 if none).
@@ -62,24 +113,23 @@ pub fn clear_streak() {
     unsafe { write_volatile(addr_of_mut!((*rec()).streak), 0) };
 }
 
-/// True if the previous run crashed and nobody has read the record yet.
-pub fn pending() -> bool {
+/// True if a sealed record is waiting for `note_reset` to latch it.
+fn pending() -> bool {
     unsafe { read_volatile(addr_of_mut!((*rec()).magic)) == MAGIC && read_volatile(addr_of_mut!((*rec()).len)) as usize <= CAP }
 }
 
-/// Append the record to `out` and clear it.
+/// Append the previous run's crash text to `out`, if it crashed. Kept for the whole run.
 pub fn report(out: &mut impl Write) {
-    if !pending() {
+    let len = LAST_LEN.load(core::sync::atomic::Ordering::Relaxed) as usize;
+    if len > CAP {
         return;
     }
-    let len = unsafe { read_volatile(addr_of_mut!((*rec()).len)) } as usize;
     let _ = out.write_str("previous run crashed: ");
     for i in 0..len {
         let b = unsafe { read_volatile(addr_of_mut!((*rec()).text).cast::<u8>().add(i)) };
         let _ = out.write_char(if b == b'\n' || b.is_ascii_graphic() || b == b' ' { b as char } else { '?' });
     }
     let _ = out.write_str("\r\n");
-    unsafe { write_volatile(addr_of_mut!((*rec()).magic), 0) };
 }
 
 #[panic_handler]

@@ -90,7 +90,8 @@ The CDC ACM port is 115200 or anything else; the baud rate is ignored except for
 | `wu [on\|off]`, `wu diff <n> [q]`, `wu period <code>`, `wu avg <code>` | Wake-up between polls (works with auto-poll on); no arguments = settings, counters and live readings |
 | `ce [on\|off]`, `ce uid <hex>`, `ce text <words>`, `ce url <link>` | Card emulation: answer another reader as an NDEF tag (auto-poll steps aside). UID 4 or 7 bytes; text up to 119 bytes, links up to 121 after their prefix. No arguments = settings, state, counters and IRQs seen |
 | `init` | Resets and brings up the ST25R300. Prints IC_ID (expect 0xB0 to 0xB7), STATUS1 and the regulator setting |
-| `status` | OPERATION, STATUS1 (osc_ok / agd_ok) and IC_ID |
+| `status` | OPERATION, STATUS1 (osc_ok / agd_ok), IC_ID, whether the chip is still set up, and re-inits since boot |
+| `chipreset` | Resets the ST25R300 without `init`, as a brown-out would. The poll loop should re-init it within about 2 s |
 | `field on` / `field off` | Switches the RF field (with collision avoidance) and sets NFC-A 106 mode |
 | `reqa`, `wupa` | Sends the 7-bit short frame and prints ATQA |
 | `uid` | WUPA plus the single-card cascade. Prints UID and SAK |
@@ -99,7 +100,10 @@ The CDC ACM port is 115200 or anything else; the baud rate is ignored except for
 | `getversion` | DESFire GetVersion, decoded |
 | `deselect` | S(DESELECT), ends the session |
 | `rd`, `wr`, `dump` | Raw register access. `dump` skips the clear-on-read IRQ registers |
-| `board`, `sleep`, `dfu`, `reset` | Board info, the laptop ~SLEEP line, the bootloader jump, and a plain reset |
+| `board` | Board name, why the MCU last reset, the watchdog's PR/RLR, and the previous run's crash text if it crashed |
+| `sleep`, `sleep test asleep\|awake\|auto` | ~SLEEP, USB suspend and the resulting host state; the test forms pretend the laptop sleeps or wakes |
+| `wdtest`, `crashtest` | Hang (the watchdog resets it about 4 s later) or panic on purpose. Both count toward the crash streak |
+| `dfu`, `reset` | The bootloader jump, and a plain reset |
 
 **If `init` fails with `OscNotReady`,** it tells you which bit is low:
 - `agd_ok` low on rev0 means the AGD rework (cut plus caps) isn't done.
@@ -208,12 +212,22 @@ For a Rigol DHO802 on USB (WinUSB bound with Zadig, pyvisa + pyvisa-py) and a se
 - `sniff.py out.npy <dt> <x0>` decodes ISO 14443-A from the air: Modified Miller reader frames, 847 kHz Manchester card replies, parity, CRC_A and BCC.
 - `send_console.py` sends console lines to the console port (`NFC_PORT`, default COM31). Run `poll off` before arming, or the polling field triggers it at once.
 
-## Crash recorder
+## Crash recorder and watchdog
 
 A panic or HardFault writes its message (or PC, LR, CFSR, HFSR, BFAR, MMFAR) to `0x2008_0000` in SRAM3 and restarts the app. The third crash in a row (no stable minute in between) reboots into the ROM DFU bootloader instead, so a crash loop shows up as "STM32 BOOTLOADER" rather than a board that keeps dropping off USB. `crashtest` on the console panics on purpose to exercise this.
 
-- The ROM only uses RAM up to `0x2000_3FFF`, so the record survives. Start the app with `-s` (no power cycle), and the next console connection prints it once.
+- **The independent watchdog** (IWDG, 4 s on the LSI) resets the MCU if the executor stalls. It also stops being fed if the reader makes no progress for 15 s; every chip IRQ wait counts as progress, so a slow card asking for time extensions doesn't trip it. The next boot records a watchdog reset like a crash, so a watchdog loop also ends in DFU. `wdtest` hangs on purpose.
+- **Gotcha, after a DFU jump:** the ROM leaves its own IWDG prescaler write (/256, a 32 s timeout) pending, and embassy's `IndependentWatchdog::new` writes PR without waiting for `SR.PVU`, so ours was dropped. `watchdog_task` waits for the update flags and rewrites PR and RLR; `board` shows them.
+- **The record is shown for the whole run that follows,** in every console greeting and in `board`, and a clean reboot clears it. Windows raises DTR by itself when the device enumerates, so a greeting sent at that moment never reaches a terminal; that's why `board` repeats it.
+- The ROM only uses RAM up to `0x2000_3FFF`, so the record survives a trip through DFU with `-s` (no power cycle).
 - After two crashes in a row, ST25R300 auto-init waits for a stable minute, so a fault in chip bring-up becomes a slow retry instead of a reboot loop. `init` still works by hand.
+
+## Host sleep and chip recovery
+
+- **The host counts as asleep** when the laptop's ~SLEEP is low or USB is suspended. The reader then drops the card, stops wake-up and card emulation, turns the field off, and powers the ST25R300 down (OPERATION = 0). It comes back on its own when the host wakes.
+- **~SLEEP has no pull resistor on either board** (only J1 pin 6, a TVS and the MCU pin), so the firmware enables the internal pull-up: floating on the bench reads awake, and the laptop pulls it low.
+- **The chip is checked every 2 s while no card is present:** IC_ID, plus EFD (0x57), which reads 0x23 after a chip reset and 0x89 after `init` (DS14655 Table 110). If it no longer looks set up, or the first `init` failed, the poll loop runs `init` again, backing off 1, 2, 4 ... 30 s while it keeps failing.
+- **Tested on rev0 with a card on the coil:** `sleep test asleep` drops the card and parks the chip, `sleep test auto` brings both back, and `chipreset` is re-initialised in under 2 s with the card back in PC/SC. A real ~SLEEP from the laptop and a real USB suspend are not tested yet.
 
 ## USB serial number
 
@@ -235,4 +249,4 @@ The serial is the chip UID (`embassy_stm32::uid::uid_hex()`). An earlier build u
 - Diagnostics throughput (658 kB/s now; full-speed bulk allows about 1 MB/s) and trimming MSIS against HSI48 so timestamps are accurate.
 - ISO-DEP error recovery (R(NAK) retransmission) and RX FIFO refill, which would allow FSD 256.
 - Collision resolution in the NFC-A cascade.
-- Low-power handling on ~SLEEP (pause polling).
+- Test host sleep in the laptop: a real ~SLEEP, a real USB suspend, and the idle current while parked.

@@ -220,11 +220,16 @@ pub async fn ce_task() -> ! {
     let mut bn = 1u8;
     let mut generation = GENERATION.load(Relaxed);
     loop {
-        if !ENABLED.load(Relaxed) {
+        crate::system::watchdog::alive();
+        let asleep = crate::system::power::asleep();
+        if !ENABLED.load(Relaxed) || asleep {
             if let Some(chip) = NFC.lock().await.as_mut() {
                 if chip.ce_active() {
                     let _ = chip.ce_stop().await; // the next field_on reports a dead oscillator
                     trace::ce(trace::ce_dir::STATE, ce_state::POWER_OFF, &[]);
+                    if asleep {
+                        chip.power_down().await;
+                    }
                 }
             }
             Timer::after_millis(100).await;

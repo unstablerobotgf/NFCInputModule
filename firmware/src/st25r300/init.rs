@@ -49,6 +49,28 @@ impl St25r300 {
         Ok(())
     }
 
+    /// Power-down (OPERATION = 0): field, receiver, oscillator and wake-up off; registers are kept.
+    pub async fn power_down(&mut self) {
+        let _ = self.wu_stop().await;
+        let _ = self.ce_stop().await;
+        self.field_off().await;
+        self.write_reg(reg::OPERATION, 0).await;
+    }
+
+    /// Still set up? EFD reads 0x23 after a chip reset and 0x89 after `init` (DS14655 Table 110).
+    pub async fn healthy(&mut self) -> bool {
+        self.read_reg(reg::IC_ID).await & 0xF8 == 0xB0 && self.read_reg(reg::EFD_THRESHOLD).await == 0x89
+    }
+
+    /// Test hook: a reset pulse without `init`, as if the chip browned out.
+    pub async fn reset_pulse(&mut self) {
+        self.rst.set_high();
+        Timer::after_millis(1).await;
+        self.rst.set_low();
+        Timer::after_millis(2).await;
+        self.pending = 0;
+    }
+
     /// Reset pulse, ID check, oscillator, RC and regulator calibration (RFAL rfalInitialize order).
     pub async fn init(&mut self) -> Result<InitInfo, Error> {
         self.rst.set_high(); // RESET is active high

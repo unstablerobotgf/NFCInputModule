@@ -6,8 +6,8 @@ pub mod pcsc;
 pub mod emulate;
 pub mod wake;
 
-use core::sync::atomic::{AtomicBool, Ordering, Ordering::Relaxed};
-use defmt::{error, info};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering, Ordering::Relaxed};
+use defmt::{error, info, warn};
 use embassy_sync::blocking_mutex::raw::ThreadModeRawMutex;
 use embassy_sync::mutex::Mutex;
 use embassy_sync::signal::Signal;
@@ -47,6 +47,9 @@ pub fn report_slot(card: Option<&Card>) -> bool {
     true
 }
 
+/// Times the poll loop found the chip reset (or never set up) and ran `init` again.
+pub static REINITS: AtomicU32 = AtomicU32::new(0);
+
 /// The active card. Lock order is always CARD, then NFC.
 pub static CARD: Mutex<ThreadModeRawMutex, Option<Card>> = Mutex::new(None);
 
@@ -81,6 +84,7 @@ pub async fn nfc_task(pins: NfcPins) -> ! {
     if crate::system::crash::streak() >= 2 {
         error!("crashed twice in a row; ST25R300 auto-init waits for a stable minute");
         while crate::system::crash::streak() != 0 {
+            crate::system::watchdog::alive();
             embassy_time::Timer::after_secs(1).await;
         }
     }
@@ -149,23 +153,58 @@ pub async fn poll_loop() -> ! {
     // Calibrate only when needed: a calibration taken while a hand moves can pin the ADC at a rail.
     let (mut need_cal, mut ref_checked, mut pinned) = (true, true, false);
     let mut wu_started = Instant::now();
+    let mut parked = false;
+    // Health check: every 2 s with no card; a failed init retries after 1, 2, 4 ... 30 s.
+    let (mut health_due, mut backoff) = (Instant::now(), Duration::from_secs(1));
     loop {
         Timer::after_millis(if wake::ACTIVE.load(Relaxed) { 50 } else { 250 }).await;
+        crate::system::watchdog::alive();
         let mut card = CARD.lock().await;
-        if !POLLING.load(Ordering::Relaxed) || emulate::ENABLED.load(Relaxed) {
+        let asleep = crate::system::power::asleep();
+        if !POLLING.load(Ordering::Relaxed) || emulate::ENABLED.load(Relaxed) || asleep {
             if card.take().is_some() {
                 report_slot(None);
             }
             need_cal = true; // console commands may reset the chip or run Calibrate WU
-            if wake::ACTIVE.swap(false, Relaxed) {
+            let stop_wu = wake::ACTIVE.swap(false, Relaxed);
+            if stop_wu || (asleep && !parked) {
                 if let Some(chip) = NFC.lock().await.as_mut() {
                     let _ = chip.wu_stop().await;
+                    if asleep {
+                        chip.power_down().await;
+                        parked = true;
+                        info!("host asleep: ST25R300 powered down");
+                    }
                 }
+            }
+            if !asleep {
+                parked = false;
             }
             continue;
         }
+        parked = false;
         let mut nfc = NFC.lock().await;
         let Some(chip) = nfc.as_mut() else { continue };
+        if card.is_none() && !chip.wu_active() && Instant::now() >= health_due {
+            if chip.healthy().await {
+                (health_due, backoff) = (Instant::now() + Duration::from_secs(2), Duration::from_secs(1));
+            } else {
+                warn!("ST25R300 is not set up (reset or failed init): init again");
+                match chip.init().await {
+                    Ok(_) => {
+                        REINITS.fetch_add(1, Relaxed);
+                        need_cal = true;
+                        (health_due, backoff) = (Instant::now() + Duration::from_secs(2), Duration::from_secs(1));
+                    }
+                    Err(e) => {
+                        error!("ST25R300 init failed: {}", e);
+                        health_due = Instant::now() + backoff;
+                        backoff = (backoff * 2).min(Duration::from_secs(30));
+                    }
+                }
+                continue;
+            }
+        }
         let is_present = match card.as_mut() {
             // two misses in a row before declaring it gone: a lost frame must not end the host's session
             Some(c) => present(chip, c).await || present(chip, c).await,

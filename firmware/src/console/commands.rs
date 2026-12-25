@@ -14,7 +14,8 @@ static DEP: Mutex<ThreadModeRawMutex, Option<IsoDep>> = Mutex::new(None);
 
 pub const HELP: &str = "poll on|off      card auto-poll for CCID (on at boot); off frees the RF for the commands below\r\n\
                         init             reset + bring up the ST25R300 (prints IC_ID, STATUS1, regulator)\r\n\
-                        status           OPERATION / STATUS1 / IC_ID\r\n\
+                        status           OPERATION / STATUS1 / IC_ID, set-up check, re-inits\r\n\
+                        chipreset        reset the ST25R300 without init (tests auto-recovery)\r\n\
                         field on|off     RF field with collision avoidance\r\n\
                         reqa | wupa      NFC-A short frame, prints ATQA\r\n\
                         uid              WUPA + single-card cascade, prints UID and SAK\r\n\
@@ -96,7 +97,7 @@ pub async fn run(cmd: &str, args: &[&str], raw: &str, out: &mut String<512>) {
         return;
     }
     // Only the register peeks may run while CCID owns the RF.
-    if crate::reader::POLLING.load(core::sync::atomic::Ordering::Relaxed) && !matches!(cmd, "status" | "rd" | "dump" | "wu" | "ce") {
+    if crate::reader::POLLING.load(core::sync::atomic::Ordering::Relaxed) && !matches!(cmd, "status" | "rd" | "dump" | "wu" | "ce" | "chipreset") {
         let _ = out.push_str("auto-poll is on (CCID owns the reader): run 'poll off' first\r\n");
         return;
     }
@@ -117,6 +118,13 @@ pub async fn run(cmd: &str, args: &[&str], raw: &str, out: &mut String<512>) {
         ("status", _) => {
             let (o, s, id) = (chip.read_reg(reg::OPERATION).await, chip.read_reg(reg::STATUS1).await, chip.read_reg(reg::IC_ID).await);
             let _ = write!(out, "OPERATION {o:#04x} STATUS1 {s:#04x} (osc_ok {} agd_ok {}) IC_ID {id:#04x}\r\n", s & OSC_OK != 0, s & AGD_OK != 0);
+            let healthy = chip.healthy().await;
+            let n = crate::reader::REINITS.load(core::sync::atomic::Ordering::Relaxed);
+            let _ = write!(out, "chip set up: {}, re-inits since boot: {n}\r\n", if healthy { "yes" } else { "no (the poll loop re-inits it)" });
+        }
+        ("chipreset", _) => {
+            chip.reset_pulse().await;
+            let _ = out.push_str("ST25R300 reset without init; the poll loop should notice within about 2 s\r\n");
         }
         ("field", ["on"]) => match chip.field_on().await {
             Ok(()) => {
