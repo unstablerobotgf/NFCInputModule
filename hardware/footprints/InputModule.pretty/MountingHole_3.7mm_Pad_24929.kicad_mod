@@ -1,0 +1,101 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad_footprint_editor")
+	(generator_version "10.99")
+	(footprint "MountingHole_3.7mm_Pad_24929"
+		(layer "F.Cu")
+		(uuid "1200802b-8375-46e3-9e38-a7ba83b57bd6")
+		(descr "Mounting Hole 3.7mm")
+		(tags "mounting hole 3.7mm")
+		(property "Reference" "REF**"
+			(at 0 -4.7 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "eaae482e-d74a-4247-b2a9-beac2724354a")
+			(effects
+				(font
+					(size 0.6096 0.6096)
+					(thickness 0.0762)
+				)
+			)
+		)
+		(property "Value" "MountingHole_3.7mm_Pad_24929"
+			(at 0 4.7 0)
+			(layer "F.Fab")
+			(uuid "525b18a6-f722-47e8-9600-ca1b2869e9f1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "78406aa9-c0eb-4fd0-b88a-462b8ba69723")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a995be5a-6af8-4453-91bb-445780007920")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_circle
+			(center 0 0)
+			(end 3.1 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "Cmts.User")
+			(uuid "6bc07424-f048-4ea1-b320-59ffd86a8995")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.45 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "dcd9b7f4-dcd3-43ea-8272-1491587aa977")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "96ed33d1-7cd3-46d8-84c0-4b459be66e89")
+			(effects
+				(font
+					(size 0.6096 0.6096)
+					(thickness 0.0762)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 6.2 6.2)
+			(drill 3.7)
+			(layers "*.Cu" "*.Mask" "F.Paste")
+			(remove_unused_layers no)
+			(uuid "45199500-5d30-458b-94af-98898ff5bf4e")
+		)
+		(embedded_fonts no)
+	)
+)

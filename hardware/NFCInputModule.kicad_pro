@@ -389,7 +389,7 @@
       "mpn": "",
       "net_names": "",
       "ref_des": "",
-      "sch_revision": "V2 draft",
+      "sch_revision": "V2",
       "sections": ""
     },
     "layer_pairs": [],
@@ -888,7 +888,7 @@
         "uuid": "6e1f6a8e-1c2b-4c55-9a1d-4f0b7c3a9e21"
       }
     ],
-    "used_designators": "#PWR43-44,J2",
+    "used_designators": "#FLG6,#FLG8,#FLG10,#PWR43-44,#PWR49,#PWR61,#PWR77,C15,J2",
     "variants": []
   },
   "sheets": [

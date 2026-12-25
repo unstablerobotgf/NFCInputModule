@@ -6,6 +6,7 @@ _restore_backup_*/
 fp-info-cache
 *-backups/
 *.kicad_prl
+*.bak
 
 # Build output and Python caches
 firmware/target/

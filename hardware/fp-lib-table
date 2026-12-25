@@ -1,4 +1,6 @@
 (fp_lib_table
 	(version 7)
-	(lib (name "DebugHeader") (type "KiCad") (uri "${KIPRJMOD}/symbols/DebugHeader.pretty") (options "") (descr ""))
+	(lib (name "RF_Antenna_NFC") (type "KiCad") (uri "${KIPRJMOD}/footprints/RF_Antenna_NFC.pretty") (options "") (descr ""))
+	(lib (name "Connector_PinHeader_Staggered") (type "KiCad") (uri "${KIPRJMOD}/footprints/Connector_PinHeader_Staggered.pretty") (options "") (descr ""))
+	(lib (name "InputModule") (type "KiCad") (uri "${KIPRJMOD}/footprints/InputModule.pretty") (options "") (descr "Framework Laptop 16 input module pogo pads and mounting holes"))
 )

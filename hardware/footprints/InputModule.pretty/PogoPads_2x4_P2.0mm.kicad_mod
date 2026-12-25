@@ -1,0 +1,206 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad_footprint_editor")
+	(generator_version "10.99")
+	(footprint "PogoPads_2x4_P2.0mm"
+		(layer "F.Cu")
+		(uuid "780af0df-7182-4740-899d-135e7571518c")
+		(descr "Pogo contact pads, 2x4, 2.0mm pitch")
+		(tags "Pogo")
+		(property "Reference" "REF**"
+			(at -3.443 -4.074 0)
+			(layer "F.SilkS")
+			(uuid "a9ee83be-58c6-4505-b13c-a5eda8ad708f")
+			(effects
+				(font
+					(size 0.6096 0.6096)
+					(thickness 0.0762)
+				)
+			)
+		)
+		(property "Value" "PogoPads_2x4_P2.0mm"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "3c97d628-0033-48af-9f12-6efb02531af6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "213f613a-7f11-4e30-b0b5-189a12b401de")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "048a62fc-857a-4ec6-9560-397fa6b59446")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -4.3 3.15)
+			(end -4.3 -3.15)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "9765b56d-fe59-417a-8b32-c4fa6b4788ca")
+		)
+		(fp_line
+			(start -4.3 -3.15)
+			(end 4.3 -3.15)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "c8a759e9-4db3-4396-aac8-6431da6c8386")
+		)
+		(fp_line
+			(start 3.5 3.15)
+			(end -4.3 3.15)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ba90a346-4b65-47b5-a665-f5b5d0442659")
+		)
+		(fp_line
+			(start 3.5 3.15)
+			(end 4.3 2.35)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "912b42d1-55bc-4683-a3b3-e037b91f3baf")
+		)
+		(fp_line
+			(start 4.3 -3.15)
+			(end 4.3 2.35)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e8802dc9-0c5d-498a-97a3-3fe7564de80a")
+		)
+		(fp_line
+			(start -4.55 3.4)
+			(end -4.55 -3.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "21b489fe-7874-46cd-a420-2f2ff8a2a014")
+		)
+		(fp_line
+			(start -4.55 -3.4)
+			(end 4.55 -3.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "b504466f-a63f-4ca8-9f4b-30661ad012fd")
+		)
+		(fp_line
+			(start 4.55 3.4)
+			(end -4.55 3.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "bfe3b277-9621-45e5-b3af-130c29fe9df8")
+		)
+		(fp_line
+			(start 4.55 -3.4)
+			(end 4.55 3.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "3bc73d62-fead-45b1-980d-af8f3d1b5400")
+		)
+		(pad "1" smd circle
+			(at 3 1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "932140bf-0709-497a-9730-3e845f44ca23")
+		)
+		(pad "2" smd circle
+			(at 3 -1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "a7215066-31ed-4677-9a96-11a066625497")
+		)
+		(pad "3" smd circle
+			(at 1 1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "5b712253-d9ce-4961-b662-55f1bdf0aa4c")
+		)
+		(pad "4" smd circle
+			(at 1 -1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "34fae454-c20c-4764-b81d-95dd0b26d82e")
+		)
+		(pad "5" smd circle
+			(at -1 1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "3b2989ce-f7dd-498c-b610-24d55294ad51")
+		)
+		(pad "6" smd circle
+			(at -1 -1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "e2df667d-4a24-4423-a3b0-b0f5f31f94f4")
+		)
+		(pad "7" smd circle
+			(at -3 1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "4ff50bbd-e5fd-44b1-b4e5-e01201f178c1")
+		)
+		(pad "8" smd circle
+			(at -3 -1.75)
+			(size 1.5 1.5)
+			(property pad_prop_testpoint)
+			(layers "F.Cu" "F.Mask")
+			(uuid "16d88d9a-7e90-463f-9aa0-ca5854f59ae6")
+		)
+		(embedded_fonts no)
+	)
+)
